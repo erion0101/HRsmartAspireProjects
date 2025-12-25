@@ -1,0 +1,9 @@
+@ApiService_HostAddress = https://localhost:7443
+
+GET {{ApiService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+GET {{ApiService_HostAddress}}/GetAll/
+Accept: application/json
+ 

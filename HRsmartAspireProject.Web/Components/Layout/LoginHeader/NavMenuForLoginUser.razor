@@ -1,0 +1,150 @@
+﻿@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@attribute [Authorize(Roles = "User")]
+<header class="header">
+    <div class="header-left">
+        <div class="logo">
+            <div class="logo-icon">J</div>
+        </div>
+        <span class="brand-name">JobForIntern</span>
+    </div>
+
+    <div class="mobile-menu-toggle @(IsMobileMenuOpen ? "active" : "")"
+         @onclick="ToggleMobileMenu"
+         aria-label="Toggle mobile menu"
+         aria-expanded="@(IsMobileMenuOpen ? "true" : "false")">
+        <span></span>
+        <span></span>
+        <span></span>
+    </div>
+
+    <nav class="header-center">
+        <a href="/job" class="nav-link">Search For Job</a>
+        <a href="/aboutus" class="nav-link">About Us</a>
+    </nav>
+    <div class="user-info logged-out">
+        <div class="user-avatar icon-avatar">
+            <!-- SVG icon (user/login) -->
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path d="M12 12c2.76 0 5-2.24 5-5S14.76 2 12 2 7 4.24 7 7s2.24 5 5 5Zm0 2c-3.33 0-10 1.67-10 5v3h20v-3c0-3.33-6.67-5-10-5Z"
+                      fill="white" />
+            </svg>
+        </div>
+        <span>Erion Shahini</span>
+    </div>
+   @*  <div class="header-right">
+        <div class="user-info">
+            <div @onclick="() => ToAboutUs()" class="user-avatar">ES</div>
+            <span>@FullName</span>
+        </div>
+    </div>
+ *@
+    <div class="mobile-menu @(IsMobileMenuOpen ? "active" : "")">
+        <div class="mobile-menu-inner">
+        <a href="/job" class="mobile-nav-link" @onclick="CloseMobileMenu">Search For Job</a>
+        <a href="/aboutus" class="mobile-nav-link" @onclick="CloseMobileMenu">About Us</a>
+        <div class="mobile-user-info">
+            <div class="user-avatar">ES</div>
+            <span>@FullName</span>
+        </div>
+        </div>
+    </div>
+   @* *@
+
+
+</header>
+
+@if (IsMobileMenuOpen)
+{
+    <div class="header-backdrop"
+         tabindex="0"
+         autofocus
+         @onclick="CloseMobileMenu"
+         @onkeydown="HandleBackdropKeydown"
+         @onkeydown:stopPropagation="true"></div>
+}
+
+ <style>
+    /* ===== USER STATES ===== */
+
+    /* default: hide both */
+    .user-info {
+        display: none;
+    }
+
+        /* when user is logged in */
+        .user-info.logged-in {
+            display: flex;
+        }
+
+        /* when user is logged out */
+        .user-info.logged-out {
+            display: flex;
+        }
+
+    /* icon avatar (logout state) */
+    .icon-avatar {
+        background: rgba(255, 255, 255, 0.25);
+    }
+
+        .icon-avatar svg {
+            width: 16px;
+            height: 16px;
+        }
+
+    /* hover effect for login */
+    .user-info.logged-out:hover {
+        background: rgba(255, 255, 255, 0.3);
+    }
+
+    /* login text a bit bolder */
+    .user-info.logged-out span {
+        font-weight: 600;
+        letter-spacing: 0.3px;
+    }
+
+</style>
+
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@code {
+    string? FirstName;
+    string? LastName;
+    string? FullName;
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        FirstName = user.FindFirst("FirstName")?.Value;
+        LastName = user.FindFirst("LastName")?.Value;
+
+        FullName = $"{FirstName} {LastName}".Trim();
+
+    }
+    [Inject]
+    public NavigationManager manager { get; set; }
+    public void ToAboutUs()
+    {
+        manager.NavigateTo("/login");
+    }
+
+    private bool IsMobileMenuOpen = false;
+
+    void ToggleMobileMenu()
+    {
+        IsMobileMenuOpen = !IsMobileMenuOpen;
+    }
+
+    void CloseMobileMenu()
+    {
+        IsMobileMenuOpen = false;
+    }
+
+    void HandleBackdropKeydown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            CloseMobileMenu();
+        }
+    }
+}

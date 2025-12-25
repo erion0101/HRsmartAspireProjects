@@ -1,0 +1,31 @@
+﻿@using HRsmartAspireProject.Web.Components.Layout.LoginHeader
+@using HRsmartAspireProject.Web.DATAdto
+@using Microsoft.AspNetCore.Components.Authorization
+@inherits LayoutComponentBase
+
+<div class="page">
+
+    <AuthorizeView Roles="User">
+        <Authorized>
+            <header class="top-row">
+                <NavMenuForLoginUser />
+            </header>
+        </Authorized>
+        <NotAuthorized>
+            <header class="top-row">
+                <NavMenu />
+            </header>
+        </NotAuthorized>
+    </AuthorizeView>
+    <main>
+        <article class="content">
+            @Body
+        </article>
+    </main>
+</div>
+<style>
+    .content{
+        padding: 0px;
+    }
+</style>
+

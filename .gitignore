@@ -1,0 +1,115 @@
+# .NET Build artifacts
+**/bin/
+**/obj/
+**/[Bb]in/
+**/[Oo]bj/
+*.user
+*.suo
+*.cache
+*.dll
+*.pdb
+*.exe
+*.pch
+*.ilk
+*.meta
+*.obj
+*.iobj
+*.pdb
+*.ipdb
+*.pgc
+*.pgd
+*.rsp
+*.sbr
+*.tlb
+*.tli
+*.tlh
+*.tmp
+*.tmp_proj
+*.log
+*.vspscc
+*.vssscc
+.builds
+*.pidb
+*.svclog
+*.scc
+
+# Visual Studio
+.vs/
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.userosscache
+*.sln.docstates
+
+# User-specific files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Certificates (NEVER commit certificates!)
+**/certs/
+*.pem
+*.key
+*.crt
+*.pfx
+
+# Model cache (downloaded at runtime)
+.cache/
+models/
+**/.cache/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+appsettings.Development.json
+appsettings.Production.json
+
+# Aspire
+*.deps.json
+*.runtimeconfig.json
+
+# Storage (if contains user data)
+storage/
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.backup
+

@@ -1,0 +1,209 @@
+﻿@page "/job"
+@rendermode InteractiveServer
+
+
+
+<div class="job-search-section">
+    <div class="job-search-container">
+        <div class="job-search-header">
+            <h1 class="gradient-text">Find Your Dream Job</h1>
+            <p class="gradient-text">Search through thousands of opportunities</p>
+        </div>
+        <form class="job-search-form" id="jobSearchForm">
+            <div class="search-input-group">
+                <div class="input-wrapper">
+                    <svg class="input-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.35-4.35"></path>
+                    </svg>
+                    <input type="text"
+                           id="jobSearchInput"
+                           name="jobSearch"
+                           placeholder="Search job titles or company names..."
+                           autocomplete="off">
+                </div>
+            </div>
+
+            <div class="filters-row">
+                <div class="filter-group">
+                    <label for="jobCategory">
+                        <svg class="filter-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="14" width="7" height="7"></rect>
+                            <rect x="3" y="14" width="7" height="7"></rect>
+                        </svg>
+                        Job Category
+                    </label>
+                    <select id="jobCategory" name="category" class="custom-select">
+                        <option value="">All Categories</option>
+                        <option value="it">IT & Software</option>
+                        <option value="marketing">Marketing</option>
+                        <option value="finance">Finance</option>
+                        <option value="hr">Human Resources</option>
+                        <option value="sales">Sales</option>
+                        <option value="design">Design</option>
+                        <option value="engineering">Engineering</option>
+                        <option value="healthcare">Healthcare</option>
+                        <option value="education">Education</option>
+                        <option value="legal">Legal</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="workFlexibility">
+                        <svg class="filter-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect>
+                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                        </svg>
+                        Work Flexibility
+                    </label>
+                    <select id="workFlexibility" name="flexibility" class="custom-select">
+                        <option value="">All Types</option>
+                        <option value="full-time">Full-time</option>
+                        <option value="part-time">Part-time</option>
+                        <option value="remote">Remote</option>
+                        <option value="hybrid">Hybrid</option>
+                        <option value="contract">Contract</option>
+                        <option value="freelance">Freelance</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="location">
+                        <svg class="filter-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                            <circle cx="12" cy="10" r="3"></circle>
+                        </svg>
+                        Location
+                    </label>
+                    <select id="location" name="location" class="custom-select">
+                        <option value="">All Locations</option>
+                        <option value="tirana">Tirana</option>
+                        <option value="durres">Durrës</option>
+                        <option value="vlore">Vlorë</option>
+                        <option value="shkoder">Shkodër</option>
+                        <option value="fier">Fier</option>
+                        <option value="korce">Korçë</option>
+                        <option value="elbasan">Elbasan</option>
+                        <option value="berat">Berat</option>
+                        <option value="remote">Remote</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" class="search-btn">
+                <span>Search Jobs</span>
+                <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.35-4.35"></path>
+                </svg>
+            </button>
+        </form>
+    </div>
+</div>
+<div class="job-listings-section">
+    <div class="job-listings-container">
+        <div class="job-listings-header">
+            <h2>Available Job Opportunities</h2>
+            <p>Discover your next career move</p>
+        </div>
+        <div class="job-listings-grid">
+        @if (GetJobListDTOs == null)
+        {
+            <p>Loading jobs...</p>
+        }
+        else
+        {
+            @foreach(var job in GetJobListDTOs)
+            {
+                 <!-- Job Card 1 -->
+            <div class="job-card">
+                <div class="job-card-header">
+                    <h3 class="job-title">@job.Title</h3>
+                    <div class="company-name">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                        </svg>
+                        <span>TechCorp Solutions</span>
+                    </div>
+                </div>
+                <div class="job-card-body">
+                    <div class="job-detail">
+                        <svg class="job-detail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        <span class="job-detail-label">Posted:</span>
+                                <span class="job-detail-value">@job.PostedAt.ToString("MMMM d yyyy")</span>
+                    </div>
+                    <div class="job-detail">
+                        <svg class="job-detail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        <span class="job-detail-label">Deadline:</span>
+                                <span class="job-detail-value">@job.PostedAt.AddDays(15).ToString("MMMM d yyyy")</span>
+                    </div>
+                    <div class="job-detail">
+                        <svg class="job-detail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="14" width="7" height="7"></rect>
+                            <rect x="3" y="14" width="7" height="7"></rect>
+                        </svg>
+                        <span class="job-detail-label">Category:</span>
+                        <span class="job-detail-value">
+                            <span class="job-detail-badge category">@job.DepartamentName</span>
+                        </span>
+                    </div>
+                    <div class="job-detail">
+                        <svg class="job-detail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                        <span class="job-detail-label">Positions:</span>
+                        <span class="job-detail-value">1 Available</span>
+                    </div>
+                    <div class="job-detail">
+                        <svg class="job-detail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="1" x2="12" y2="23"></line>
+                            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                        </svg>
+                        <span class="job-detail-label">Salary:</span>
+                        <span class="job-detail-value">$@job.MinSalary - $@job.MaxSalary</span>
+                    </div>
+                    <div class="job-detail">
+                        <svg class="job-detail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect>
+                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                        </svg>
+                        <span class="job-detail-label">Type:</span>
+                        <span class="job-detail-value">
+                            <span class="job-detail-badge flexibility">@job.JobTypeName</span>
+                        </span>
+                    </div>
+                </div>
+                <div class="job-card-footer">
+                    <div class="job-status active">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        <span>Active</span>
+                    </div>
+                            <button class="apply-btn" @onclick="() => GoToJob(job.Id)">Apply Now</button>
+                </div>
+             
+            </div>
+          
+        
+            }
+        }
+       </div> 
+    </div>            
+</div>

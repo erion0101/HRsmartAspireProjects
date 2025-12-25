@@ -1,0 +1,136 @@
+﻿@page "/job-description/{Id:guid}"
+@rendermode InteractiveServer
+@if (GetJobbyId == null)
+{
+    <div class="loding">Loding</div>
+}
+else
+{
+        <div class="container">
+            <!-- Left Detailed Section -->
+            <main class="left-section">
+
+                <section class="section-block">
+                <div class="section-header"><i class="fa-solid fa-building"></i><span>Company Description</span></div>
+                    <p>
+                        @GetJobbyId.CompanyDescription
+                    </p>
+                </section>
+
+                <section class="section-block">
+                    <div class="section-header"><i class="fa-solid fa-briefcase"></i>Role Description</div>
+                   
+                <p> @GetJobbyId.RoleDescription</p>
+                </section>
+                <section class="section-block">
+                    <div class="section-header"><i class="fa-solid fa-list-check"></i>Requirements</div>
+                    <ul>
+                        <li>@GetJobbyId.Requirements</li>
+                       @*  <li>Strong communication and teamwork skills.</li>
+                        <li>Experience with modern web technologies.</li> *@
+                    </ul>
+                </section>
+                <section class="section-block">
+                    <div class="section-header"><i class="fa-solid fa-bullseye"></i>Responsibilities</div>
+                    <ul>
+                        <li>@GetJobbyId.PreferredQualifications</li>
+                    </ul>
+                </section>
+                <section class="section-block">
+                    <div class="section-header"><i class="fa-solid fa-graduation-cap"></i>Preferred Qualifications</div>
+                    <ul>
+                    <li>@GetJobbyId.PreferredQualifications</li>
+                        <li>Master’s degree or higher.</li>
+                    </ul>
+                </section>
+                <section class="section-block">
+                    <div class="section-header"><i class="fa-solid fa-gift"></i>Benefits</div>
+                    <ul>
+                        <li>@GetJobbyId.Benefits</li>
+                    </ul>
+                </section>
+            </main>
+
+            <!-- Right Summary Section -->
+            <aside class="right-section">
+                <div class="job-summary-header"><i class="fa fa-chart-bar"></i>Job Summary</div>
+                <ul class="summary-list">
+                    <li class="summary-item"><i class="fa-solid fa-location-dot"></i>@GetJobbyId.Location</li>
+                    <li class="summary-item"><i class="fa-solid fa-clock"></i>@GetJobbyId.JobTypeName</li>
+                    <li class="summary-item"><i class="fa-solid fa-users"></i>1 Open Positions</li>
+                    <li class="summary-item"><i class="fa-solid fa-building"></i>@GetJobbyId.CompanyName</li>
+                    <li class="summary-item"><i class="fa-solid fa-money-bill-wave"></i>$@GetJobbyId.MinSalary - $@GetJobbyId.MaxSalary</li>
+                    <li class="summary-item"><i class="fa-solid fa-laptop-house"></i>@GetJobbyId.JobTypeName</li>
+                </ul>
+            @if (_hasApplied)
+            {
+                <button class="apply-btn applied" disabled>
+                    <span class="applied-content">
+                        <i class="fa fa-check-circle"></i>
+                        You have successfully applied
+                    </span>
+                </button>
+            }
+            else
+            {
+                <button class="apply-btn"
+                        disabled="@_isApplying"
+                        @onclick="ApplyToJob">
+                    @_buttonText
+                </button>
+            }
+          @*   @if (_hasApplied)
+            {
+                <button class="apply-btn applied" disabled>
+                    <span style="display:flex;align-items:center;justify-content:center;">
+                        <i class="fa fa-check-circle"
+                           style="color:#32e6b2;font-size:1.4em;margin-right:.6em;"></i>
+                        You have successfully applied
+                    </span>
+                </button>
+            }
+            else
+            {
+                <button class="apply-btn" @onclick="ApplyToJob">
+                    Apply
+                </button>
+            } *@
+
+        @*     <button class="apply-btn" type="button" @onclick="ApplyToJob">Apply</button> *@
+            </aside>
+      
+        </div>
+
+        <!-- Scroll reveal for section blocks -->
+        <script>
+            // Animate .section-blocks on scroll into view (enhanced experience)
+            const observer = new IntersectionObserver(entries => {
+              entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                  entry.target.classList.add('visible');
+                  observer.unobserve(entry.target);
+                }
+              });
+            }, {
+              threshold: 0.1
+            });
+            document.querySelectorAll('.section-block').forEach(section => {
+              observer.observe(section);
+            });
+                 document.querySelector('.apply-btn')?.addEventListener('click', function() {
+          // For now: friendly alert. Replace with a modal, form, or redirect as needed.
+          alert('Application started! Thank you for your interest.');
+        });
+         const applyBtn = document.querySelector('.apply-btn');
+            if (applyBtn) {
+              applyBtn.addEventListener('click', function() {
+                applyBtn.classList.add('applying');
+                setTimeout(() => {
+                  applyBtn.classList.add('applied');
+                  // Replace button content with success message and icon
+                  applyBtn.innerHTML = '<span style="display: flex; align-items: center; justify-content: center;"><i class="fa fa-check-circle" style="color: #32e6b2; font-size: 1.4em; margin-right: 0.6em;"></i>Application Completed Successfully</span>';
+                }, 370); // Match CSS animation
+              });
+            }
+        </script>
+}

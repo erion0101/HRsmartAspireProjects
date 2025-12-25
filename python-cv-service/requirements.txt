@@ -1,0 +1,16 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.3
+pypdf==5.1.0
+python-docx==1.1.2
+cryptography>=41.0.0
+# NLP and ML libraries for advanced matching
+spacy>=3.8.7  # Use compatible version for Python 3.13 on Windows
+# Note: torch and sentence-transformers are installed separately in Dockerfile
+# to use CPU-only PyTorch (smaller download)
+numpy>=1.26.4
+scikit-learn>=1.5.1
+# Note: cryptography is needed for generate-certs.py script (local development)
+# Certificates are also generated in Docker using OpenSSL during build
+
+

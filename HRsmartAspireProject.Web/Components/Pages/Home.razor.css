@@ -1,0 +1,109 @@
+﻿
+/* Hero Section */
+.hero {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 120px 64px;
+    text-align: center;
+}
+
+    .hero h1 {
+        font-size: 3.5rem;
+        font-weight: 800;
+        color: #0f172a;
+        margin-bottom: 24px;
+        line-height: 1.2;
+    }
+
+    .hero .tagline {
+        font-size: 1.5rem;
+        color: #64748b;
+        margin-bottom: 40px;
+        font-weight: 300;
+    }
+
+    .hero p {
+        font-size: 1.1rem;
+        color: #64748b;
+        max-width: 600px;
+        margin: 0 auto 48px;
+        line-height: 1.6;
+    }
+
+.cta-button {
+    display: inline-block;
+    padding: 16px 40px;
+    background: linear-gradient(135deg, #0e4ac2, #38bdf8);
+    color: white;
+    text-decoration: none;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 1.1rem;
+    box-shadow: 0 10px 30px rgba(14, 74, 194, 0.3);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+    .cta-button:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 40px rgba(14, 74, 194, 0.4);
+    }
+
+
+/* Responsive */
+@media (max-width: 768px) {
+    nav {
+        padding: 18px 24px;
+    }
+
+    .nav-container {
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .nav-links {
+        gap: 20px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .hero {
+        padding: 60px 24px;
+    }
+
+        .hero h1 {
+            font-size: 2.5rem;
+        }
+
+        .hero .tagline {
+            font-size: 1.2rem;
+        }
+
+    .features-preview {
+        padding: 60px 24px;
+    }
+
+    .features-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .content-section {
+        padding: 60px 24px;
+    }
+
+    .content-block {
+        grid-template-columns: 1fr;
+        gap: 40px;
+    }
+
+        .content-block.reverse .content-text {
+            order: 1;
+        }
+
+        .content-block.reverse .content-image {
+            order: 2;
+        }
+
+    .content-text h3 {
+        font-size: 1.75rem;
+    }
+}
