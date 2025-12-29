@@ -82,26 +82,25 @@ public sealed class CvJobMatchController : ControllerBase
         return Ok(new CvPythonMatchResponse
         {
             MatchScore = 82.3,
-            MatchedKeywords = new List<string>
+            // FIX 2: MatchedSkills now contains structured objects with confidence scores
+            MatchedSkills = new List<MatchedSkillDto>
             {
-                "python",
-                "fastapi",
-                "docker",
-                "backend development",
-                "rest api",
-                "async programming"
+                new MatchedSkillDto { Skill = "ASP.NET Core", Confidence = 0.92 },
+                new MatchedSkillDto { Skill = "Blazor", Confidence = 0.87 },
+                new MatchedSkillDto { Skill = "SQL", Confidence = 0.78 },
+                new MatchedSkillDto { Skill = "Git", Confidence = 0.75 },
+                new MatchedSkillDto { Skill = "C#", Confidence = 0.82 }
             },
-            MissingKeywords = new List<string>
+            // FIX 1: MissingSkills now only contains CORE TECH_SKILLS (filtered)
+            MissingSkills = new List<string>
             {
                 "kubernetes",
                 "aws",
-                "microservices architecture",
-                "ci/cd pipelines"
+                "microservices architecture"
             },
-            Summary = "Strong match (82.3%). Candidate demonstrates excellent Python and FastAPI skills " +
-                     "with solid backend development experience. Good understanding of REST APIs and " +
-                     "async programming. Areas for improvement: Kubernetes orchestration, AWS cloud " +
-                     "services, and microservices architecture patterns."
+            Summary = "Strong match (82.3%). Candidate demonstrates excellent ASP.NET Core and Blazor skills " +
+                     "with solid SQL and Git experience. Good understanding of C# development. " +
+                     "Areas for improvement: Kubernetes orchestration, AWS cloud services, and microservices architecture patterns."
         });
     }
 

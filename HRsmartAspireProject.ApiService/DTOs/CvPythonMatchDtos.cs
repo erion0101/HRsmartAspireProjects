@@ -85,11 +85,29 @@ public sealed class CvPythonFilePayload
     public string? FileType { get; set; }
 }
 
+public sealed class MatchedSkillDto
+{
+    [System.Text.Json.Serialization.JsonPropertyName("skill")]
+    public string Skill { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonPropertyName("confidence")]
+    public double Confidence { get; set; }
+}
+
 public sealed class CvPythonMatchResponse
 {
+    [System.Text.Json.Serialization.JsonPropertyName("matchScore")]
     public double MatchScore { get; set; }
-    public List<string> MatchedKeywords { get; set; } = new();
-    public List<string> MissingKeywords { get; set; } = new();
+    
+    // FIX 2: MatchedSkills now contains structured objects with confidence scores
+    [System.Text.Json.Serialization.JsonPropertyName("matchedSkills")]
+    public List<MatchedSkillDto> MatchedSkills { get; set; } = new();
+    
+    // FIX 1: MissingSkills now only contains CORE TECH_SKILLS (filtered)
+    [System.Text.Json.Serialization.JsonPropertyName("missingSkills")]
+    public List<string> MissingSkills { get; set; } = new();
+    
+    [System.Text.Json.Serialization.JsonPropertyName("summary")]
     public string Summary { get; set; } = "";
 }
 

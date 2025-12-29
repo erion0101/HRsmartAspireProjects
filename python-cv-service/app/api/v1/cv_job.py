@@ -45,9 +45,9 @@ async def cv_job_info() -> dict:
         },
         "exampleResponse": {
             "matchScore": 78.5,
-            "matchedKeywords": ["python", "fastapi", "docker", "backend"],
-            "missingKeywords": ["kubernetes", "aws"],
-            "summary": "Good match (78.5%). Candidate has strong Python and FastAPI experience. Missing Kubernetes and AWS experience.",
+            "matchedSkills": ["python", "fastapi", "docker", "backend"],
+            "missingSkills": ["kubernetes", "aws"],
+            "summary": "**Strong Match** (78.5% for Senior Software Engineer)\n\nThis candidate shows strong potential and meets the core expectations of the role.\n\n**Role Level Assessment:** While the title may not explicitly state 'senior', the requirements indicate this is an advanced role requiring significant experience, ownership, or leadership responsibilities.\n\n**Strengths:**\n• The candidate demonstrates strong alignment with the required capabilities and skills.\n• Relevant experience is clearly demonstrated in their background.\n\n**Areas to Consider:**\n• The candidate lacks exposure to some key requirements, including kubernetes, aws and others.\n\n**Recommendation:** Proceed to interview. The candidate demonstrates strong alignment with the role requirements.",
         },
     }
 
@@ -60,7 +60,7 @@ async def cv_job_example_result() -> CvJobMatchResponse:
     """
     return CvJobMatchResponse(
         matchScore=82.3,
-        matchedKeywords=[
+        matchedSkills=[
             "python",
             "fastapi",
             "docker",
@@ -68,17 +68,22 @@ async def cv_job_example_result() -> CvJobMatchResponse:
             "rest api",
             "async programming",
         ],
-        missingKeywords=[
+        missingSkills=[
             "kubernetes",
             "aws",
             "microservices architecture",
             "ci/cd pipelines",
         ],
         summary=(
-            "Strong match (82.3%). Candidate demonstrates excellent Python and FastAPI skills "
-            "with solid backend development experience. Good understanding of REST APIs and "
-            "async programming. Areas for improvement: Kubernetes orchestration, AWS cloud "
-            "services, and microservices architecture patterns."
+            "**Strong Match** (82.3% for Senior Software Engineer)\n\n"
+            "This candidate shows strong potential and meets the core expectations of the role.\n\n"
+            "**Role Level Assessment:** While the title may not explicitly state 'senior', the requirements indicate this is an advanced role requiring significant experience, ownership, or leadership responsibilities.\n\n"
+            "**Strengths:**\n"
+            "• The candidate demonstrates strong alignment with the required capabilities and skills.\n"
+            "• Relevant experience is clearly demonstrated in their background.\n\n"
+            "**Areas to Consider:**\n"
+            "• The candidate lacks exposure to some key requirements, including kubernetes, aws and others.\n\n"
+            "**Recommendation:** Proceed to interview. The candidate demonstrates strong alignment with the role requirements."
         ),
     )
 
@@ -90,9 +95,18 @@ async def cv_job_match(payload: CvJobMatchRequest) -> CvJobMatchResponse:
     
     This endpoint:
     - Extracts text from CV (PDF/DOCX)
-    - Analyzes job requirements and description
-    - Performs keyword matching and semantic similarity analysis
-    - Returns match score (0-100%), matched/missing keywords, and summary
+    - Detects role level (Junior/Mid/Senior)
+    - Filters contextual terms (company names, role descriptors)
+    - Performs semantic skill matching using sentence embeddings
+    - Categorizes skills (Required/Nice-to-Have/Soft Skills)
+    - Calculates weighted score with role-specific weights
+    - Returns match score (0-100%), matched/missing skills, and explainable summary
+    
+    Features:
+    - Junior-friendly scoring (reduces penalties for junior roles)
+    - Soft skill inference (semantic, not keyword-based)
+    - Learning potential detection (internships, coursework, projects)
+    - Context-aware evaluation (ignores company names, cultural terms)
     """
     result = await match_cv_to_job(payload)
     return result
