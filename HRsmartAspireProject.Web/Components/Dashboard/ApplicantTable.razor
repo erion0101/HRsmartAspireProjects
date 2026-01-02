@@ -1,0 +1,343 @@
+@using HRsmartAspireProject.Web.DATAdto
+
+<div class="applicants-container">
+    @if (!Applicants.Any())
+    {
+        <div class="empty-applicants">
+            <div class="empty-icon">
+                <i class="bi bi-inbox"></i>
+            </div>
+            <h5 class="empty-title">No applicants yet</h5>
+            <p class="empty-text">There are no applicants for this position at the moment.</p>
+        </div>
+    }
+    else
+    {
+        <div class="applicants-grid">
+            @foreach (var applicant in Applicants.OrderByDescending(a => a.MatchScore))
+            {
+                <div class="applicant-card @GetScoreCardClass(applicant.MatchScore)">
+                    <div class="applicant-card-header">
+                        <div class="applicant-main-info">
+                            <div class="applicant-avatar @GetScoreAvatarClass(applicant.MatchScore)">
+                                @GetInitials(applicant.Name)
+                            </div>
+                            <div class="applicant-name-section">
+                                <h5 class="applicant-name">@applicant.Name</h5>
+                                <div class="applicant-meta">
+                                    <span class="applicant-email">
+                                        <i class="bi bi-envelope"></i>
+                                        @applicant.Email
+                                    </span>
+                                    <span class="applicant-date">
+                                        <i class="bi bi-calendar3"></i>
+                                        Applied @GetTimeAgo(applicant.AppliedAt)
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="applicant-score-section">
+                            <div class="score-display">
+                                <div class="score-circle-large" data-score="@applicant.MatchScore">
+                                    <svg class="score-ring" viewBox="0 0 36 36">
+                                        <circle class="score-ring-background" cx="18" cy="18" r="16"></circle>
+                                        <circle class="score-ring-progress @GetScoreClass(applicant.MatchScore)" 
+                                                cx="18" cy="18" r="16"
+                                                stroke-dasharray="@GetScorePercentage(applicant.MatchScore), 100"></circle>
+                                    </svg>
+                                    <div class="score-content">
+                                        <span class="score-value-large">@applicant.MatchScore.ToString("F0")</span>
+                                        <span class="score-percent">%</span>
+                                    </div>
+                                </div>
+                                <div class="score-badge @GetScoreBadgeClass(applicant.MatchScore)">
+                                    @GetScoreLabel(applicant.MatchScore)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="applicant-card-body">
+                        @if (!string.IsNullOrEmpty(applicant.ExperienceSummary))
+                        {
+                            <div class="applicant-experience">
+                                <i class="bi bi-briefcase"></i>
+                                <span>@GetShortExperience(applicant.ExperienceSummary)</span>
+                            </div>
+                        }
+
+                        <div class="skills-preview">
+                            @if (applicant.MatchedSkills.Any())
+                            {
+                                <div class="matched-skills-preview">
+                                    <div class="skills-header">
+                                        <i class="bi bi-check-circle-fill"></i>
+                                        <span>Matched Skills (@applicant.MatchedSkills.Count)</span>
+                                    </div>
+                                    <div class="skills-tags">
+                                        @foreach (var skill in applicant.MatchedSkills.Take(4))
+                                        {
+                                            <span class="skill-tag skill-matched">
+                                                @skill.Skill
+                                            </span>
+                                        }
+                                        @if (applicant.MatchedSkills.Count > 4)
+                                        {
+                                            <span class="skill-tag skill-more">
+                                                +@(applicant.MatchedSkills.Count - 4)
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                            @if (applicant.MissingSkills.Any())
+                            {
+                                <div class="missing-skills-preview">
+                                    <div class="skills-header">
+                                        <i class="bi bi-x-circle-fill"></i>
+                                        <span>Missing Skills (@applicant.MissingSkills.Count)</span>
+                                    </div>
+                                    <div class="skills-tags">
+                                        @foreach (var skill in applicant.MissingSkills.Take(4))
+                                        {
+                                            <span class="skill-tag skill-missing">@skill</span>
+                                        }
+                                        @if (applicant.MissingSkills.Count > 4)
+                                        {
+                                            <span class="skill-tag skill-more">
+                                                +@(applicant.MissingSkills.Count - 4)
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="ai-summary-preview">
+                            <div class="summary-text">
+                                <i class="bi bi-robot"></i>
+                                @GetShortSummary(applicant.Summary)
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="applicant-card-footer">
+                        <button class="btn btn-primary btn-view-cv" 
+                                @onclick="() => OnViewCv.InvokeAsync(applicant.Id)"
+                                @onclick:stopPropagation="true">
+                            <i class="bi bi-file-earmark-pdf"></i>
+                            View CV
+                        </button>
+                        <button class="btn btn-outline-primary btn-view-details" 
+                                @onclick="() => ToggleDetails(applicant.Id)"
+                                @onclick:stopPropagation="true">
+                            <i class="bi @(expandedApplicants.Contains(applicant.Id) ? "bi-chevron-up" : "bi-chevron-down")"></i>
+                            @(expandedApplicants.Contains(applicant.Id) ? "Hide" : "View") Details
+                        </button>
+                    </div>
+
+                    @if (expandedApplicants.Contains(applicant.Id))
+                    {
+                        <div class="applicant-details-expanded">
+                            <div class="details-section">
+                                <h6 class="details-title">
+                                    <i class="bi bi-star-fill"></i>
+                                    Matched Skills
+                                </h6>
+                                <div class="skills-list-detailed">
+                                    @if (applicant.MatchedSkills.Any())
+                                    {
+                                        @foreach (var skill in applicant.MatchedSkills)
+                                        {
+                                            <div class="skill-item-detailed">
+                                                <span class="skill-name-detailed">@skill.Skill</span>
+                                                <div class="skill-confidence-detailed">
+                                                    <div class="confidence-bar-detailed">
+                                                        <div class="confidence-fill-detailed" 
+                                                             style="width: @((skill.Confidence * 100).ToString("F0"))%"></div>
+                                                    </div>
+                                                    <span class="confidence-value-detailed">@((skill.Confidence * 100).ToString("F0"))%</span>
+                                                </div>
+                                            </div>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <p class="text-muted">No matched skills</p>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="details-section">
+                                <h6 class="details-title">
+                                    <i class="bi bi-exclamation-circle-fill"></i>
+                                    Missing Skills
+                                </h6>
+                                <div class="skills-list-detailed">
+                                    @if (applicant.MissingSkills.Any())
+                                    {
+                                        @foreach (var skill in applicant.MissingSkills)
+                                        {
+                                            <div class="skill-item-missing-detailed">
+                                                <span class="skill-name-detailed">@skill</span>
+                                            </div>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <p class="text-success">
+                                            <i class="bi bi-check-circle"></i> All required skills matched!
+                                        </p>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="details-section">
+                                <h6 class="details-title">
+                                    <i class="bi bi-lightbulb-fill"></i>
+                                    AI Insights & Recommendations
+                                </h6>
+                                <div class="insights-box-detailed">
+                                    <p>@applicant.Summary</p>
+                                    @if (!string.IsNullOrEmpty(applicant.ExperienceSummary))
+                                    {
+                                        <div class="experience-detail-detailed">
+                                            <strong>Experience:</strong> @applicant.ExperienceSummary
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public List<ApplicantDTO> Applicants { get; set; } = new();
+    [Parameter] public EventCallback<Guid> OnViewCv { get; set; }
+
+    private HashSet<Guid> expandedApplicants = new();
+
+    private void ToggleDetails(Guid applicantId)
+    {
+        if (expandedApplicants.Contains(applicantId))
+        {
+            expandedApplicants.Remove(applicantId);
+        }
+        else
+        {
+            expandedApplicants.Add(applicantId);
+        }
+    }
+
+    private string GetInitials(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return "??";
+        
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length >= 2)
+            return $"{parts[0][0]}{parts[1][0]}".ToUpper();
+        else if (parts.Length == 1)
+            return parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpper();
+        return "??";
+    }
+
+    private string GetShortExperience(string experience)
+    {
+        if (string.IsNullOrWhiteSpace(experience))
+            return string.Empty;
+        
+        if (experience.Length > 60)
+            return experience.Substring(0, 57) + "...";
+        return experience;
+    }
+
+    private string GetScoreClass(double score)
+    {
+        return score switch
+        {
+            >= 80 => "score-high",
+            >= 60 => "score-medium",
+            _ => "score-low"
+        };
+    }
+
+    private string GetScoreLabel(double score)
+    {
+        return score switch
+        {
+            >= 80 => "Excellent",
+            >= 60 => "Good",
+            >= 40 => "Fair",
+            _ => "Low"
+        };
+    }
+
+    private string GetScorePercentage(double score)
+    {
+        return (score * 100 / 100).ToString("F1");
+    }
+
+    private string GetScoreCardClass(double score)
+    {
+        return score switch
+        {
+            >= 80 => "score-card-excellent",
+            >= 60 => "score-card-good",
+            >= 40 => "score-card-fair",
+            _ => "score-card-low"
+        };
+    }
+
+    private string GetScoreAvatarClass(double score)
+    {
+        return score switch
+        {
+            >= 80 => "avatar-excellent",
+            >= 60 => "avatar-good",
+            >= 40 => "avatar-fair",
+            _ => "avatar-low"
+        };
+    }
+
+    private string GetScoreBadgeClass(double score)
+    {
+        return score switch
+        {
+            >= 80 => "badge-excellent",
+            >= 60 => "badge-good",
+            >= 40 => "badge-fair",
+            _ => "badge-low"
+        };
+    }
+
+    private string GetShortSummary(string summary)
+    {
+        if (string.IsNullOrWhiteSpace(summary))
+            return "No summary available";
+        
+        if (summary.Length > 120)
+            return summary.Substring(0, 117) + "...";
+        return summary;
+    }
+
+    private string GetTimeAgo(DateTime date)
+    {
+        var timeSpan = DateTime.Now - date;
+        if (timeSpan.Days > 30)
+            return date.ToString("MMM dd, yyyy");
+        else if (timeSpan.Days > 0)
+            return $"{timeSpan.Days} day{(timeSpan.Days != 1 ? "s" : "")} ago";
+        else if (timeSpan.Hours > 0)
+            return $"{timeSpan.Hours} hour{(timeSpan.Hours != 1 ? "s" : "")} ago";
+        else if (timeSpan.Minutes > 0)
+            return $"{timeSpan.Minutes} minute{(timeSpan.Minutes != 1 ? "s" : "")} ago";
+        else
+            return "Just now";
+    }
+}
+

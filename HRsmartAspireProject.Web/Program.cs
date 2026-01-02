@@ -26,6 +26,7 @@ builder.Services.AddAntiforgery(options =>
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJobService, JobService>();
 builder.Services.AddScoped<IApplicationService, ApplicationService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 //builder.Services.AddHttpClient<IApiService, ApiService>();
 
 builder.Services.AddScoped<TokenRefreshService>();

@@ -1,0 +1,223 @@
+@using HRsmartAspireProject.Web.DATAdto
+@inject IJSRuntime JSRuntime
+
+@if (IsVisible && Applicant != null)
+{
+    <div class="modal-overlay @(IsVisible ? "show" : "")" @onclick="OnClose">
+        <div class="modal-container" @onclick:stopPropagation="true">
+            <div class="modal-header">
+                <h3 class="modal-title">
+                    <i class="bi bi-person-circle"></i>
+                    Candidate Details
+                </h3>
+                <button class="btn-close-modal" @onclick="OnClose" aria-label="Close">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <!-- Personal Information -->
+                <div class="details-section">
+                    <h4 class="section-title">
+                        <i class="bi bi-person"></i>
+                        Personal Information
+                    </h4>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <label>Full Name</label>
+                            <div class="info-value">@Applicant.Name</div>
+                        </div>
+                        <div class="info-item">
+                            <label>Email</label>
+                            <div class="info-value">
+                                <a href="mailto:@Applicant.Email">@Applicant.Email</a>
+                            </div>
+                        </div>
+                        <div class="info-item">
+                            <label>Application Date</label>
+                            <div class="info-value">@Applicant.AppliedAt.ToString("MMMM dd, yyyy 'at' HH:mm")</div>
+                        </div>
+                        @if (!string.IsNullOrEmpty(Applicant.ExperienceSummary))
+                        {
+                            <div class="info-item full-width">
+                                <label>Experience Summary</label>
+                                <div class="info-value">@Applicant.ExperienceSummary</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- AI Match Score -->
+                <div class="details-section">
+                    <h4 class="section-title">
+                        <i class="bi bi-graph-up-arrow"></i>
+                        AI Match Analysis
+                    </h4>
+                    <div class="match-score-display">
+                        <div class="score-circle-modal" data-score="@Applicant.MatchScore">
+                            <svg class="score-ring" viewBox="0 0 36 36">
+                                <circle class="score-ring-background" cx="18" cy="18" r="16"></circle>
+                                <circle class="score-ring-progress @GetScoreClass(Applicant.MatchScore)" 
+                                        cx="18" cy="18" r="16"
+                                        stroke-dasharray="@GetScorePercentage(Applicant.MatchScore), 100"></circle>
+                            </svg>
+                            <div class="score-content-modal">
+                                <span class="score-value-modal">@Applicant.MatchScore.ToString("F1")</span>
+                                <span class="score-percent-modal">%</span>
+                            </div>
+                        </div>
+                        <div class="score-info">
+                            <div class="score-label-modal @GetScoreBadgeClass(Applicant.MatchScore)">
+                                @GetScoreLabel(Applicant.MatchScore) Match
+                            </div>
+                            <p class="score-description">@Applicant.Summary</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Matched Skills -->
+                <div class="details-section">
+                    <h4 class="section-title">
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        Matched Skills (@Applicant.MatchedSkills.Count)
+                    </h4>
+                    @if (Applicant.MatchedSkills.Any())
+                    {
+                        <div class="skills-grid">
+                            @foreach (var skill in Applicant.MatchedSkills)
+                            {
+                                <div class="skill-item-detailed">
+                                    <div class="skill-header">
+                                        <span class="skill-name-detailed">@skill.Skill</span>
+                                        <span class="skill-confidence-badge">
+                                            @((skill.Confidence * 100).ToString("F0"))% match
+                                        </span>
+                                    </div>
+                                    <div class="confidence-bar-detailed">
+                                        <div class="confidence-fill-detailed" 
+                                             style="width: @((skill.Confidence * 100).ToString("F0"))%"></div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted">No matched skills found.</p>
+                    }
+                </div>
+
+                <!-- Missing Skills -->
+                <div class="details-section">
+                    <h4 class="section-title">
+                        <i class="bi bi-x-circle-fill text-danger"></i>
+                        Missing Skills (@Applicant.MissingSkills.Count)
+                    </h4>
+                    @if (Applicant.MissingSkills.Any())
+                    {
+                        <div class="missing-skills-list">
+                            @foreach (var skill in Applicant.MissingSkills)
+                            {
+                                <div class="missing-skill-item">
+                                    <i class="bi bi-dash-circle"></i>
+                                    <span>@skill</span>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="all-skills-matched">
+                            <i class="bi bi-check-circle-fill"></i>
+                            <span>All required skills are matched!</span>
+                        </div>
+                    }
+                </div>
+
+                <!-- AI Insights -->
+                <div class="details-section">
+                    <h4 class="section-title">
+                        <i class="bi bi-lightbulb-fill"></i>
+                        AI Insights & Recommendations
+                    </h4>
+                    <div class="insights-box">
+                        <p>@Applicant.Summary</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-outline-secondary" @onclick="OnClose">
+                    <i class="bi bi-x"></i> Close
+                </button>
+                <button class="btn btn-primary" @onclick="HandleViewCv">
+                    <i class="bi bi-file-earmark-pdf"></i> View CV
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public ApplicantDTO? Applicant { get; set; }
+    [Parameter] public bool IsVisible { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<Guid> OnViewCv { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (IsVisible)
+        {
+            await JSRuntime.InvokeVoidAsync("showModal", "candidateModal");
+        }
+        else
+        {
+            await JSRuntime.InvokeVoidAsync("hideModal", "candidateModal");
+        }
+    }
+
+    private async Task HandleViewCv()
+    {
+        if (Applicant != null && OnViewCv.HasDelegate)
+        {
+            await OnViewCv.InvokeAsync(Applicant.Id);
+        }
+    }
+
+    private string GetScoreClass(double score)
+    {
+        return score switch
+        {
+            >= 80 => "score-high",
+            >= 60 => "score-medium",
+            _ => "score-low"
+        };
+    }
+
+    private string GetScoreBadgeClass(double score)
+    {
+        return score switch
+        {
+            >= 80 => "badge-high",
+            >= 60 => "badge-medium",
+            _ => "badge-low"
+        };
+    }
+
+    private string GetScoreLabel(double score)
+    {
+        return score switch
+        {
+            >= 80 => "Excellent",
+            >= 60 => "Good",
+            >= 40 => "Fair",
+            _ => "Low"
+        };
+    }
+
+    private string GetScorePercentage(double score)
+    {
+        return (score * 100 / 100).ToString("F1");
+    }
+}
+

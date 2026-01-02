@@ -1,0 +1,61 @@
+@using HRsmartAspireProject.Web.DATAdto
+@inject IJSRuntime JSRuntime
+
+<div class="chart-container">
+    <h6 class="chart-title">
+        <i class="bi bi-pie-chart-fill me-2"></i>Jobs by Department
+    </h6>
+    <canvas id="jobsByDepartmentChart-@chartId"></canvas>
+</div>
+
+@code {
+    [Parameter] public List<JobWithApplicantsDTO> Jobs { get; set; } = new();
+    
+    private string chartId = Guid.NewGuid().ToString("N")[..8];
+    private bool isInitialized = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && Jobs.Any())
+        {
+            await InitializeChart();
+            isInitialized = true;
+        }
+        else if (isInitialized && Jobs.Any())
+        {
+            await UpdateChart();
+        }
+    }
+
+    private async Task InitializeChart()
+    {
+        var data = GetChartData();
+        await JSRuntime.InvokeVoidAsync("createJobsByDepartmentChart", 
+            $"jobsByDepartmentChart-{chartId}", 
+            data);
+    }
+
+    private async Task UpdateChart()
+    {
+        var data = GetChartData();
+        await JSRuntime.InvokeVoidAsync("updateJobsByDepartmentChart", 
+            $"jobsByDepartmentChart-{chartId}", 
+            data);
+    }
+
+    private object GetChartData()
+    {
+        var departmentGroups = Jobs
+            .GroupBy(j => j.Department)
+            .Select(g => new { Department = g.Key, Count = g.Count() })
+            .OrderByDescending(x => x.Count)
+            .ToList();
+
+        return new
+        {
+            labels = departmentGroups.Select(x => x.Department).ToArray(),
+            data = departmentGroups.Select(x => x.Count).ToArray()
+        };
+    }
+}
+

@@ -1,0 +1,62 @@
+@using HRsmartAspireProject.Web.DATAdto
+@inject IJSRuntime JSRuntime
+
+<div class="chart-container">
+    <h6 class="chart-title">
+        <i class="bi bi-graph-up-arrow me-2"></i>Candidate Match Scores Distribution
+    </h6>
+    <canvas id="candidateMatchScoresChart-@chartId"></canvas>
+</div>
+
+@code {
+    [Parameter] public List<ApplicantDTO> Applicants { get; set; } = new();
+    
+    private string chartId = Guid.NewGuid().ToString("N")[..8];
+    private bool isInitialized = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && Applicants.Any())
+        {
+            await InitializeChart();
+            isInitialized = true;
+        }
+        else if (isInitialized && Applicants.Any())
+        {
+            await UpdateChart();
+        }
+    }
+
+    private async Task InitializeChart()
+    {
+        var data = GetChartData();
+        await JSRuntime.InvokeVoidAsync("createCandidateMatchScoresChart", 
+            $"candidateMatchScoresChart-{chartId}", 
+            data);
+    }
+
+    private async Task UpdateChart()
+    {
+        var data = GetChartData();
+        await JSRuntime.InvokeVoidAsync("updateCandidateMatchScoresChart", 
+            $"candidateMatchScoresChart-{chartId}", 
+            data);
+    }
+
+    private object GetChartData()
+    {
+        var scores = Applicants.Select(a => a.MatchScore).ToList();
+        
+        var excellent = scores.Count(s => s >= 80);
+        var good = scores.Count(s => s >= 60 && s < 80);
+        var fair = scores.Count(s => s >= 40 && s < 60);
+        var low = scores.Count(s => s < 40);
+
+        return new
+        {
+            labels = new[] { "Excellent (≥80%)", "Good (60-79%)", "Fair (40-59%)", "Low (<40%)" },
+            data = new[] { excellent, good, fair, low }
+        };
+    }
+}
+

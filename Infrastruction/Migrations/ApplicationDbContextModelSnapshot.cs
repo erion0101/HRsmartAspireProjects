@@ -257,52 +257,47 @@ namespace Infrastruction.Migrations
                     b.ToTable("JobType");
                 });
 
-            modelBuilder.Entity("HRsmartAspireProject.Domain.Entities.AIScore", b =>
+            modelBuilder.Entity("Domain.Entities.MatchedSkill", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("ApplicationId")
+                    b.Property<double>("Confidence")
+                        .HasColumnType("float");
+
+                    b.Property<Guid>("JobMatchResultId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<double>("EducationScore")
-                        .HasColumnType("float");
-
-                    b.Property<double>("ExperienceScore")
-                        .HasColumnType("float");
-
-                    b.Property<string>("MatchedSkillsJson")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("MissingSkillsJson")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<double>("OverallScore")
-                        .HasColumnType("float");
-
-                    b.Property<string>("Recommendation")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<double>("SkillsMatchPercentage")
-                        .HasColumnType("float");
-
-                    b.Property<string>("Summary")
+                    b.Property<string>("Skill")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ApplicationId")
-                        .IsUnique();
+                    b.HasIndex("JobMatchResultId");
 
-                    b.ToTable("AIScores");
+                    b.ToTable("MatchedSkills");
+                });
+
+            modelBuilder.Entity("Domain.Entities.MissingSkill", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("JobMatchResultId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Skill")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobMatchResultId");
+
+                    b.ToTable("MissingSkills");
                 });
 
             modelBuilder.Entity("HRsmartAspireProject.Domain.Entities.Application", b =>
@@ -421,6 +416,33 @@ namespace Infrastruction.Migrations
                     b.HasIndex("JobTypeId");
 
                     b.ToTable("Jobs");
+                });
+
+            modelBuilder.Entity("HRsmartAspireProject.Domain.Entities.JobMatchResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double>("MatchScore")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId")
+                        .IsUnique();
+
+                    b.ToTable("JobMatchResult");
                 });
 
             modelBuilder.Entity("HRsmartAspireProject.Domain.Entities.RecommendedJob", b =>
@@ -609,15 +631,26 @@ namespace Infrastruction.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("HRsmartAspireProject.Domain.Entities.AIScore", b =>
+            modelBuilder.Entity("Domain.Entities.MatchedSkill", b =>
                 {
-                    b.HasOne("HRsmartAspireProject.Domain.Entities.Application", "Application")
-                        .WithOne("AIScore")
-                        .HasForeignKey("HRsmartAspireProject.Domain.Entities.AIScore", "ApplicationId")
+                    b.HasOne("HRsmartAspireProject.Domain.Entities.JobMatchResult", "JobMatchResult")
+                        .WithMany("MatchedSkills")
+                        .HasForeignKey("JobMatchResultId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Application");
+                    b.Navigation("JobMatchResult");
+                });
+
+            modelBuilder.Entity("Domain.Entities.MissingSkill", b =>
+                {
+                    b.HasOne("HRsmartAspireProject.Domain.Entities.JobMatchResult", "JobMatchResult")
+                        .WithMany("MissingSkills")
+                        .HasForeignKey("JobMatchResultId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobMatchResult");
                 });
 
             modelBuilder.Entity("HRsmartAspireProject.Domain.Entities.Application", b =>
@@ -683,6 +716,17 @@ namespace Infrastruction.Migrations
                     b.Navigation("Description");
 
                     b.Navigation("JobType");
+                });
+
+            modelBuilder.Entity("HRsmartAspireProject.Domain.Entities.JobMatchResult", b =>
+                {
+                    b.HasOne("HRsmartAspireProject.Domain.Entities.Application", "Application")
+                        .WithOne("AIScore")
+                        .HasForeignKey("HRsmartAspireProject.Domain.Entities.JobMatchResult", "ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Application");
                 });
 
             modelBuilder.Entity("HRsmartAspireProject.Domain.Entities.RecommendedJob", b =>
@@ -786,6 +830,13 @@ namespace Infrastruction.Migrations
             modelBuilder.Entity("HRsmartAspireProject.Domain.Entities.Job", b =>
                 {
                     b.Navigation("Applications");
+                });
+
+            modelBuilder.Entity("HRsmartAspireProject.Domain.Entities.JobMatchResult", b =>
+                {
+                    b.Navigation("MatchedSkills");
+
+                    b.Navigation("MissingSkills");
                 });
 #pragma warning restore 612, 618
         }

@@ -4,6 +4,7 @@
     padding: 60px 20px;
     position: relative;
     overflow: hidden;
+    margin-top: 100px;
    
 }
 
@@ -24,8 +25,9 @@
     margin: 0 auto;
     position: relative;
     z-index: 1;
-    margin-top: 50px;
+    margin-top: 100px;
     margin-bottom: 50px;
+
 }
 
 .job-search-header {
@@ -53,7 +55,7 @@
 
 .gradient-text {
     font-weight: bold;
-    background: linear-gradient(135deg, #4da6ff 0%, #3d8feb 100%);
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text; /* Për browser-at që mbështesin standardin */
@@ -213,7 +215,7 @@
 .search-btn {
     width: 100%;
     padding: 18px 24px;
-    background: linear-gradient(135deg, #4da6ff 0%, #3d8feb 100%);
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: #ffffff;
     border: none;
     border-radius: 12px;
@@ -222,7 +224,7 @@
     font-family: 'Inter', sans-serif;
     cursor: pointer;
     transition: all 0.3s ease;
-    box-shadow: 0 4px 15px rgba(77, 166, 255, 0.4);
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -246,7 +248,7 @@
 
     .search-btn:hover {
         transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(77, 166, 255, 0.5);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
     }
 
     .search-btn:active {
@@ -356,14 +358,21 @@
     .job-listings-header h2 {
         font-size: 36px;
         font-weight: 700;
-        color: #2c3e50;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
         margin-bottom: 12px;
         letter-spacing: -0.5px;
     }
 
     .job-listings-header p {
         font-size: 18px;
-        color: #7f8c8d;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        opacity: 0.8;
     }
 
 .job-listings-grid {

@@ -20,19 +20,36 @@ namespace Infrastruction.dbContext
         public DbSet<Job> Jobs => Set<Job>();
         public DbSet<Application> Applications => Set<Application>();
         public DbSet<CVFile> CVFiles => Set<CVFile>();
-        public DbSet<AIScore> AIScores => Set<AIScore>();
+        public DbSet<JobMatchResult> AIScores => Set<JobMatchResult>();
         public DbSet<RecommendedJob> RecommendedJobs => Set<RecommendedJob>();
         public DbSet<Company> Company => Set<Company>();
         public DbSet<CandidateCV> CandidateCV => Set<CandidateCV>();
         public DbSet<Departament> Departament => Set<Departament>();
         public DbSet<Description> Description => Set<Description>();
         public DbSet<JobType> JobType => Set<JobType>();
-
+        public DbSet<JobMatchResult> JobMatchResults => Set<JobMatchResult>();
+        public DbSet<MatchedSkill> MatchedSkills => Set<MatchedSkill>();
+        public DbSet<MissingSkill> MissingSkills => Set<MissingSkill>();
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+
+
+            modelBuilder.Entity<MatchedSkill>()
+                  .HasOne(s => s.JobMatchResult)
+                  .WithMany(j => j.MatchedSkills)
+                  .HasForeignKey(s => s.JobMatchResultId)
+                  .OnDelete(DeleteBehavior.Cascade); 
+
+            modelBuilder.Entity<MissingSkill>()
+                .HasOne(m => m.JobMatchResult)
+                .WithMany(j => j.MissingSkills)
+                .HasForeignKey(m => m.JobMatchResultId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+
             // Relations that reference ApplicationUser
             modelBuilder.Entity<Application>()
                 .HasOne(a => a.User)

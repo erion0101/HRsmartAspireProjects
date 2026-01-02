@@ -1,4 +1,4 @@
-﻿ @page "/login"
+﻿@page "/login"
 @using HRsmartAspireProject.Web.Services.IService
 @rendermode InteractiveServer
 
@@ -14,6 +14,18 @@
                 <EditForm Model="@loginModel" OnValidSubmit="HandleLogin">
                     <DataAnnotationsValidator />
                     <ValidationSummary />
+                    <div class="login-type-buttons">
+                        <button type="button" 
+                                class="login-type-btn @(loginType == "candidate" ? "active" : "")" 
+                                @onclick='() => SetLoginType("candidate")'>
+                            Candidate Login
+                        </button>
+                        <button type="button" 
+                                class="login-type-btn @(loginType == "company" ? "active" : "")" 
+                                @onclick='() => SetLoginType("company")'>
+                            Company Login
+                        </button>
+                    </div>
                     <div class="form-group">
                         <label for="loginEmail">Email</label>
                         <InputText @bind-Value="loginModel.Email" class="input" name="email" id="loginEmail" placeholder="Enter your email" />
@@ -21,7 +33,7 @@
                     </div>
                     <div class="form-group">
                         <label for="loginPassword">Password</label>
-                        <InputText @bind-Value="loginModel.Password" class="input" type="password" id="loginPassword" name="password" placeholder="Enter your password" />
+                        <input type="password" @bind="loginModel.Password" @bind:event="oninput" class="input" id="loginPassword" name="password" placeholder="Enter your password" />
                         <ValidationMessage For="@(() => loginModel.Password)" />
                     </div>
                     <div class="forgot-password">
@@ -51,13 +63,14 @@
                     </div>
                     <div class="register-link">
                         Don't have an account?
-                        <a @onclick="() => showRegister = true">Register</a>
+                        <a @onclick="() => ToggleForm(true)">Register</a>
                     </div>
                     @if (!string.IsNullOrEmpty(loginMessage))
                     {
                         <p class="text-danger">@loginMessage</p>
                     }
-             </EditForm>
+                </EditForm>
+            </div>
 
             <!-- Register Form -->
             <div class="auth-form register-form">
@@ -71,7 +84,7 @@
                     <div class="form-row">
                         <div class="form-group">
                             <label for="firstname">First Name</label>
-                            <InputText @bind-Value="registerModel.FirstName" class="input" id="fistname" name="firstname" placeholder="Enter your FirstName"  />
+                            <InputText @bind-Value="registerModel.FirstName" class="input" id="firstname" name="firstname" placeholder="Enter your FirstName"  />
                             <ValidationMessage For="@(() => registerModel.FirstName)" />
                         </div>
                         <div class="form-group">
@@ -87,7 +100,7 @@
                     </div>
                     <div class="form-group">
                         <label for="registerPassword">Password</label>
-                        <InputText @bind-Value="registerModel.Password" class="input" id="registerPassword" name="password" placeholder="Create a password" />
+                        <input type="password" @bind="registerModel.Password" @bind:event="oninput" class="input" id="registerPassword" name="password" placeholder="Create a password" />
                         <ValidationMessage For="@(() => registerModel.Password)" />
                     </div>
                     <button type="submit" class="btn-primary">Register</button>
@@ -114,12 +127,15 @@
                     </div>
                     <div class="register-link">
                         Already have an account?
-                        <a @onclick="() => showRegister = false">Login</a>
+                        <a @onclick="() => ToggleForm(false)">Login</a>
                     </div>
+                    @if (!string.IsNullOrEmpty(loginMessage))
+                    {
+                        <p class="text-danger">@loginMessage</p>
+                    }
                 </EditForm>
             </div>
         </div>
     </div>
-</div> 
 </div>
 

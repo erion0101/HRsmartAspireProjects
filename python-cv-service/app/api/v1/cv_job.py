@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.models.cv_job import CvJobMatchRequest, CvJobMatchResponse
+from app.models.cv_job import CvJobMatchRequest, CvJobMatchResponse, MatchedSkill
 from app.services.matching import match_cv_to_job
 
 router = APIRouter(tags=["cv-job"])
@@ -61,12 +61,12 @@ async def cv_job_example_result() -> CvJobMatchResponse:
     return CvJobMatchResponse(
         matchScore=82.3,
         matchedSkills=[
-            "python",
-            "fastapi",
-            "docker",
-            "backend development",
-            "rest api",
-            "async programming",
+            MatchedSkill(skill="python", confidence=0.92),
+            MatchedSkill(skill="fastapi", confidence=0.87),
+            MatchedSkill(skill="docker", confidence=0.78),
+            MatchedSkill(skill="backend development", confidence=0.75),
+            MatchedSkill(skill="rest api", confidence=0.82),
+            MatchedSkill(skill="async programming", confidence=0.70),
         ],
         missingSkills=[
             "kubernetes",

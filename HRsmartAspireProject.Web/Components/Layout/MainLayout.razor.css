@@ -1,0 +1,53 @@
+.content{
+    padding: 0px;
+}
+
+.top-row {
+    position: relative;
+    z-index: 1000;
+    pointer-events: auto;
+}
+
+.page {
+    position: relative;
+}
+
+main {
+    padding-top: 0;
+    min-height: calc(100vh);
+}
+
+/* Add padding for pages that need spacing from fixed header */
+.content {
+    padding-top: 0px;
+}
+
+/* Login page - no padding since there's no header */
+.content:has(.auth-container) {
+    padding-top: 0;
+}
+
+/* Home page - remove padding so hero section starts at top */
+.content .main-content {
+    margin-top: -80px;
+    padding-top: 0;
+}
+
+@media (max-width: 768px) {
+    main {
+        min-height: calc(100vh);
+    }
+    
+    .content {
+        padding-top: 70px;
+    }
+    
+    .content:has(.auth-container) {
+        padding-top: 0;
+    }
+    
+    .content .main-content {
+        margin-top: -70px;
+        padding-top: 0;
+    }
+}

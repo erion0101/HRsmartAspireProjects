@@ -1,0 +1,81 @@
+@using HRsmartAspireProject.Web.DATAdto
+
+<div class="job-card @(IsSelected ? "job-card-selected" : "")" 
+     @onclick="() => OnJobSelected.InvokeAsync(Job)"
+     role="button"
+     tabindex="0"
+     @onkeypress="@(e => { if (e.Key == "Enter") OnJobSelected.InvokeAsync(Job); })">
+    <div class="job-card-header">
+        <div class="job-title-section">
+            <h4 class="job-title">@Job.Title</h4>
+            <span class="job-badge badge bg-primary">@Job.Department</span>
+        </div>
+        <div class="job-status">
+            @if (Job.PostedAt > DateTime.Now.AddDays(-7))
+            {
+                <span class="badge bg-success">New</span>
+            }
+        </div>
+    </div>
+    
+    <div class="job-card-body">
+        <div class="job-info-row">
+            <i class="bi bi-geo-alt"></i>
+            <span>@Job.Location</span>
+        </div>
+        <div class="job-info-row">
+            <i class="bi bi-briefcase"></i>
+            <span>@Job.EmploymentType</span>
+        </div>
+        <div class="job-info-row">
+            <i class="bi bi-calendar"></i>
+            <span>@GetTimeAgo(Job.PostedAt)</span>
+        </div>
+    </div>
+
+    <div class="job-card-footer">
+        <div class="applicants-count">
+            <i class="bi bi-people-fill"></i>
+            <span>@Job.Applicants.Count applicant@(Job.Applicants.Count != 1 ? "s" : "")</span>
+        </div>
+        @if (Job.Applicants.Any())
+        {
+            var topScore = Job.Applicants.Max(a => a.MatchScore);
+            <div class="top-score">
+                <span class="score-badge @GetScoreBadgeClass(topScore)">
+                    Top: @topScore.ToString("F0")%
+                </span>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public JobWithApplicantsDTO Job { get; set; } = default!;
+    [Parameter] public bool IsSelected { get; set; }
+    [Parameter] public EventCallback<JobWithApplicantsDTO> OnJobSelected { get; set; }
+
+    private string GetTimeAgo(DateTime date)
+    {
+        var timeSpan = DateTime.Now - date;
+        if (timeSpan.Days > 30)
+            return date.ToString("MMM dd, yyyy");
+        else if (timeSpan.Days > 0)
+            return $"{timeSpan.Days}d ago";
+        else if (timeSpan.Hours > 0)
+            return $"{timeSpan.Hours}h ago";
+        else
+            return "Just now";
+    }
+
+    private string GetScoreBadgeClass(double score)
+    {
+        return score switch
+        {
+            >= 80 => "score-high",
+            >= 60 => "score-medium",
+            _ => "score-low"
+        };
+    }
+}
+

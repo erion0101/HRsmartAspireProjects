@@ -11,6 +11,7 @@ namespace HRsmartAspireProject.Web.Components.Pages
         private RegisterModel registerModel = new();
         private string loginMessage;
         private bool showRegister = false;
+        private string loginType = "candidate"; // Default to candidate login
 
         [Inject] private IAuthService AuthService { get; set; }
         [Inject] private NavigationManager Navigation { get; set; }
@@ -23,6 +24,12 @@ namespace HRsmartAspireProject.Web.Components.Pages
         {
             showRegister = showRegisterForm;
             loginMessage = string.Empty; 
+        }
+
+        private void SetLoginType(string type)
+        {
+            loginType = type;
+            loginMessage = string.Empty;
         }
         private async Task HandleRegister()
         {

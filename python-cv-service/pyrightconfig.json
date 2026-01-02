@@ -4,6 +4,8 @@
     "pythonVersion": "3.12",
     "pythonPlatform": "Windows",
     "typeCheckingMode": "basic",
+    "reportMissingImports": "warning",
+    "reportMissingTypeStubs": false,
     "include": [
         "app",
         "generate-certs.py"

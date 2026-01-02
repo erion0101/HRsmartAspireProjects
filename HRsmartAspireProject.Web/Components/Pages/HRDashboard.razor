@@ -1,0 +1,235 @@
+@page "/hr-dashboard"
+@using HRsmartAspireProject.Web.DATAdto
+@using HRsmartAspireProject.Web.Services.IService
+@using HRsmartAspireProject.Web.Components.Dashboard
+@using Microsoft.AspNetCore.Components
+@inject IDashboardService DashboardService
+@inject NavigationManager NavigationManager
+@rendermode InteractiveServer
+
+<PageTitle>Company Dashboard</PageTitle>
+
+<div class="dashboard-container">
+    @if (isLoading)
+    {
+        <div class="loading-container">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-3 text-muted">Loading jobs...</p>
+        </div>
+    }
+    else if (errorMessage != null)
+    {
+        <div class="alert alert-danger" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@errorMessage
+        </div>
+    }
+    else
+    {
+        <div class="dashboard-content">
+            <div class="jobs-table-container">
+                <div class="table-header">
+                    <h2 class="section-title">
+                        <i class="bi bi-list-ul"></i>
+                        Job Postings
+                    </h2>
+                    <span class="job-count-badge">@filteredJobs.Count job@(filteredJobs.Count != 1 ? "s" : "")</span>
+                </div>
+
+                @if (!filteredJobs.Any())
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-inbox"></i>
+                        <h3>No jobs found</h3>
+                        <p>Try adjusting your filters or create a new job posting.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table jobs-table">
+                            <thead>
+                                <tr>
+                                    <th>Job Title</th>
+                                    <th>Department</th>
+                                    <th>Posting Date</th>
+                                    <th>Status</th>
+                                    <th>Applications</th>
+                                    <th>Top Score</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var job in filteredJobs)
+                                {
+                                    var status = GetJobStatus(job);
+                                    var topScore = job.Applicants.Any() 
+                                        ? job.Applicants.Max(a => a.MatchScore) 
+                                        : 0;
+                                    
+                                    <tr class="job-row" @onclick="() => NavigateToJobDetails(job.Id)">
+                                        <td>
+                                            <div class="job-title-cell">
+                                                <strong>@job.Title</strong>
+                                                <span class="job-type">@job.EmploymentType</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge department-badge">@job.Department</span>
+                                        </td>
+                                        <td>
+                                            <div class="date-cell">
+                                                <i class="bi bi-calendar3"></i>
+                                                @job.PostedAt.ToString("MMM dd, yyyy")
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="status-badge status-@status.ToLower()">
+                                                @status
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="applications-count">
+                                                <i class="bi bi-people-fill"></i>
+                                                <span>@job.Applicants.Count</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            @if (topScore > 0)
+                                            {
+                                                <span class="score-badge @GetScoreBadgeClass(topScore)">
+                                                    @topScore.ToString("F0")%
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">-</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-primary btn-sm btn-view" 
+                                                    @onclick:stopPropagation="true"
+                                                    @onclick="() => NavigateToJobDetails(job.Id)">
+                                                <i class="bi bi-eye"></i>
+                                                View Details
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<JobWithApplicantsDTO> jobs = new();
+    private List<JobWithApplicantsDTO> filteredJobs = new();
+    private bool isLoading = true;
+    private string? errorMessage;
+    private string searchTerm = string.Empty;
+    private string? selectedDepartment;
+    private string? selectedLocation;
+    private string? selectedStatus;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            jobs = await DashboardService.GetJobsWithApplicantsAsync();
+            filteredJobs = jobs;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error loading dashboard: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void NavigateToJobDetails(Guid jobId)
+    {
+        NavigationManager.NavigateTo($"/job-details/{jobId}");
+    }
+
+    private void HandleFilterChanged((string? department, string? location, string? status) filter)
+    {
+        selectedDepartment = filter.department;
+        selectedLocation = filter.location;
+        selectedStatus = filter.status;
+        ApplyFilters();
+    }
+
+    private void HandleSearchChanged(string search)
+    {
+        searchTerm = search;
+        ApplyFilters();
+    }
+
+    private void ApplyFilters()
+    {
+        filteredJobs = jobs.ToList();
+
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            filteredJobs = filteredJobs
+                .Where(j => j.Title.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                           j.Department.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
+        if (!string.IsNullOrWhiteSpace(selectedDepartment))
+        {
+            filteredJobs = filteredJobs
+                .Where(j => j.Department == selectedDepartment)
+                .ToList();
+        }
+
+        if (!string.IsNullOrWhiteSpace(selectedLocation))
+        {
+            filteredJobs = filteredJobs
+                .Where(j => j.Location == selectedLocation)
+                .ToList();
+        }
+
+        if (!string.IsNullOrWhiteSpace(selectedStatus))
+        {
+            if (selectedStatus == "active")
+            {
+                filteredJobs = filteredJobs
+                    .Where(j => j.Applicants.Any() || j.PostedAt > DateTime.Now.AddDays(-30))
+                    .ToList();
+            }
+            else if (selectedStatus == "closed")
+            {
+                filteredJobs = filteredJobs
+                    .Where(j => !j.Applicants.Any() && j.PostedAt <= DateTime.Now.AddDays(-30))
+                    .ToList();
+            }
+        }
+    }
+
+    private string GetJobStatus(JobWithApplicantsDTO job)
+    {
+        // In a real scenario, you'd check an IsActive property
+        if (job.Applicants.Any() || job.PostedAt > DateTime.Now.AddDays(-30))
+            return "Active";
+        return "Closed";
+    }
+
+    private string GetScoreBadgeClass(double score)
+    {
+        return score switch
+        {
+            >= 80 => "score-high",
+            >= 60 => "score-medium",
+            _ => "score-low"
+        };
+    }
+}

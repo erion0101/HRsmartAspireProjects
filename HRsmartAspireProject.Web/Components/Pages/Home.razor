@@ -1,18 +1,159 @@
 ﻿@page "/"
 
 <PageTitle>Home</PageTitle>
-
-<body>
-    <main>
-        <section class="hero">
-            <h1>Revolutionizing Hiring with AI</h1>
-            <p class="tagline">Transform your recruitment process with AI-powered candidate analysis</p>
-            <p>Our platform introduces a new era of recruitment by combining artificial intelligence with smart workflow automation. Instead of reviewing hundreds of CVs manually, companies can now instantly identify the most relevant candidates.</p>
-            <p>With advanced CV analysis, skill-matching algorithms, and intelligent ranking, our system helps HR teams make faster, more accurate, and data-driven hiring decisions. Find the perfect candidates faster with our intelligent HR management system that analyzes CVs, matches skills, and recommends the best fit for your job openings.</p>
-            <a href="/job" class="cta-button">View Applications</a>
+ <!-- Hero Section -->
+    <main class="main-content">
+        <section class="hero-section">
+            <div class="hero-container">
+                <h1 class="hero-title">Youth Job Guarantee</h1>
+                
+                <div class="search-container">
+                    <form class="search-form" action="#" method="get">
+                        <input 
+                            type="text" 
+                            class="search-input" 
+                            placeholder="Search by sector, municipality…"
+                            aria-label="Search for jobs"
+                        >
+                        <button type="submit" class="search-button">
+                            Search for job
+                        </button>
+                    </form>
+                </div>
+                
+                <p class="hero-description">
+                    Connect with opportunities that match your skills and aspirations. 
+                    Find your perfect job match from thousands of positions across various sectors and municipalities. 
+                    Start your career journey today with our comprehensive job search platform.
+                </p>
+            </div>
         </section>
+
+        <!-- Superpuna Information Section -->
+        <section class="superpuna-section">
+            <div class="superpuna-overlay"></div>
+            <div class="superpuna-content">
+                <h2 class="superpuna-question">What does Superpuna offer?</h2>
+                <p class="superpuna-answer">
+                    Superpuna aims to guarantee a job from the Government for every young person aged 18 to 29 through the mediation of employers and job seekers. After successful mediation, the Government subsidizes the worker's salary in the amount of 350 Euros for 6 months in a row.
+                </p>
+            </div>
+        </section>
+
+        <!-- Employers Section -->
+        <section class="employers-section">
+            <div class="employers-container">
+                <div class="employers-image-column">
+                    <img 
+                        src="https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=800&q=80&auto=format&fit=crop" 
+                        alt="Employers and business professionals" 
+                        class="employers-image"
+                    >
+                </div>
+                <div class="employers-content-column">
+                    <h2 class="employers-title">Employers:</h2>
+                    <ul class="employers-list">
+                        <li class="employers-list-item">The possibility of engaging up to 50 young people,</li>
+                        <li class="employers-list-item">Subsidizing the salary of 350 euros for 6 months in a row,</li>
+                        <li class="employers-list-item">Increasing human resources.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Job Seekers Section -->
+        <section class="jobseekers-section">
+            <div class="jobseekers-container">
+                <div class="jobseekers-content-column">
+                    <h2 class="jobseekers-title">Job seekers:</h2>
+                    <ul class="jobseekers-list">
+                        <li class="jobseekers-list-item">The possibility of regular employment for at least 6 months</li>
+                        <li class="jobseekers-list-item">Employment contract with favorable conditions</li>
+                        <li class="jobseekers-list-item">Professional career development</li>
+                    </ul>
+                    <button class="jobseekers-button">Register as a job seeker</button>
+                </div>
+                <div class="jobseekers-image-column">
+                    <img 
+                        src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=800&q=80&auto=format&fit=crop" 
+                        alt="Job seekers and professionals" 
+                        class="jobseekers-image"
+                    >
+                </div>
+            </div>
+        </section>
+
+        <!-- Recent Announcements Section -->
+        <section class="announcements-section">
+            <div class="announcements-container">
+                <h2 class="announcements-title">Recent announcements</h2>
+                
+                <div class="announcements-table-wrapper">
+                    <table class="announcements-table">
+                        <thead>
+                            <tr>
+                                <th>Job Name</th>
+                                <th>Open Positions</th>
+                                <th>Time Posted</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <div class="job-name">Software Developer</div>
+                                    <div class="job-company">Tech Solutions Inc. | New York</div>
+                                </td>
+                                <td>Open Position 3</td>
+                                <td><span class="time-posted">3 hours ago</span></td>
+                                <td>
+                                    <a href="#" class="navigate-icon" aria-label="View job details">></a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="job-name">Marketing Specialist</div>
+                                    <div class="job-company">Digital Agency | Los Angeles</div>
+                                </td>
+                                <td>Open Position 2</td>
+                                <td><span class="time-posted">5 hours ago</span></td>
+                                <td>
+                                    <a href="#" class="navigate-icon" aria-label="View job details">></a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="job-name">Project Manager</div>
+                                    <div class="job-company">Global Corp | Chicago</div>
+                                </td>
+                                <td>Open Position 1</td>
+                                <td><span class="time-posted">1 day ago</span></td>
+                                <td>
+                                    <a href="#" class="navigate-icon" aria-label="View job details">></a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="job-name">Data Analyst</div>
+                                    <div class="job-company">Analytics Pro | Boston</div>
+                                </td>
+                                <td>Open Position 4</td>
+                                <td><span class="time-posted">2 days ago</span></td>
+                                <td>
+                                    <a href="#" class="navigate-icon" aria-label="View job details">></a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="announcements-footer">
+                    <span class="footer-left">Show more open positions</span>
+                    <a href="#" class="footer-right">See All</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Demo content to test sticky header -->
+      
     </main>
-    <footer>
-        <p>&copy; 2024 HR Smart. All rights reserved.</p>
-    </footer>
-</body>

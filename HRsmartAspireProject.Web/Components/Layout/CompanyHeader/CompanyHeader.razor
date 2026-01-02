@@ -1,0 +1,98 @@
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@attribute [Authorize(Roles = "User")]
+
+@inject IJSRuntime JSRuntime
+@implements IAsyncDisposable
+
+<header class="header">
+    <div class="header-container">
+        <div class="logo">
+            <a href="#" class="logo-link">CandidatForCompany</a>
+        </div>
+        
+        <nav class="nav">
+            <ul class="nav-list">
+                <li class="nav-item">
+                    <a href="/hr-dashboard" class="nav-link" @onclick="CloseMenuOnLinkClick">Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" @onclick="CloseMenuOnLinkClick">Post Job</a>
+                </li>
+                <li class="nav-item">
+                    <a href="/login" class="nav-link" @onclick="CloseMenuOnLinkClick">Logout</a>
+                </li>
+            </ul>
+        </nav>
+        
+        <button class="hamburger" 
+                aria-label="Toggle menu"
+                id="hamburger-button"
+                type="button"
+                style="position: relative; z-index: 1002;">
+            <span class="hamburger-line"></span>
+            <span class="hamburger-line"></span>
+            <span class="hamburger-line"></span>
+        </button>
+    </div>
+</header>
+
+<div class="menu-backdrop" style="display: none;"></div>
+
+@code {
+    private bool IsMenuOpen { get; set; } = false;
+    private DotNetObjectReference<CompanyHeader>? objRef;
+
+    private void HandleToggleMenu()
+    {
+        IsMenuOpen = !IsMenuOpen;
+    }
+    
+    [JSInvokable]
+    public void HandleToggleMenuJS()
+    {
+        IsMenuOpen = !IsMenuOpen;
+        StateHasChanged();
+    }
+
+    private void CloseMenu()
+    {
+        IsMenuOpen = false;
+    }
+
+    private void CloseMenuOnLinkClick()
+    {
+        // Close menu when clicking on a nav link (mobile only)
+        if (IsMenuOpen)
+        {
+            IsMenuOpen = false;
+        }
+    }
+
+    [JSInvokable]
+    public void CloseMenuOnResize()
+    {
+        if (IsMenuOpen)
+        {
+            IsMenuOpen = false;
+            StateHasChanged();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            objRef = DotNetObjectReference.Create(this);
+            await JSRuntime.InvokeVoidAsync("setupNavMenu", objRef);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (objRef != null)
+        {
+            objRef.Dispose();
+        }
+    }
+}

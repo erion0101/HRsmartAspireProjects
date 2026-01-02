@@ -17,7 +17,7 @@ namespace HRsmartAspireProject.Domain.Entities
 
         public ApplicationUser User { get; set; }
         public Job Job { get; set; } = default!;
-        public AIScore? AIScore { get; set; }
+        public JobMatchResult? AIScore { get; set; }
     }
 
 }

@@ -1,22 +1,28 @@
 ﻿@using HRsmartAspireProject.Web.Components.Layout.LoginHeader
 @using HRsmartAspireProject.Web.DATAdto
 @using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Routing
 @inherits LayoutComponentBase
+@implements IDisposable
 
 <div class="page">
-
-    <AuthorizeView Roles="User">
-        <Authorized>
-            <header class="top-row">
-                <NavMenuForLoginUser />
-            </header>
-        </Authorized>
+  @if (!IsLoginPage)
+  {
+    <div class="top-row">
+      <AuthorizeView>
         <NotAuthorized>
-            <header class="top-row">
-                <NavMenu />
-            </header>
+          <NavMenu />
         </NotAuthorized>
-    </AuthorizeView>
+        <Authorized Roles="User">
+          <NavMenuForLoginUser />
+        </Authorized>
+          <Authorized Roles="Company">
+          <NavMenuForLoginUser />
+        </Authorized>
+      </AuthorizeView>
+    </div>
+  }
     <main>
         <article class="content">
             @Body
@@ -24,8 +30,30 @@
     </main>
 </div>
 <style>
-    .content{
-        padding: 0px;
-    }
+   
 </style>
+
+@code {
+    [Inject] private NavigationManager NavigationManager { get; set; } = default!;
+    
+    private bool IsLoginPage => NavigationManager.Uri.Contains("/login", StringComparison.OrdinalIgnoreCase);
+    
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            NavigationManager.LocationChanged += OnLocationChanged;
+        }
+    }
+    
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        StateHasChanged();
+    }
+    
+    public void Dispose()
+    {
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+}
 

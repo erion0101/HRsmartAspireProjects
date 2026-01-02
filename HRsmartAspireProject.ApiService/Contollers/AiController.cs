@@ -18,22 +18,6 @@ namespace HRsmartAspireProject.ApiService.Contollers
             _mediator = mediator;
         }
 
-        [HttpPost("analyze/{applicationId:guid}")]
-        [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> Analyze(Guid applicationId)
-        {
-            var result = await _mediator.Send(new AnalyzeCVCommand(applicationId));
-            return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
-        }
-
-        [HttpGet("result/{applicationId:guid}")]
-        [Authorize]
-        public async Task<ActionResult<AIScoreDto>> GetResult(Guid applicationId)
-        {
-            var score = await _mediator.Send(new GetAIScoreQuery(applicationId));
-            return score is null ? NotFound() : Ok(score);
-        }
-
         [HttpPost("recommend-jobs/{candidateId:guid}")]
         [Authorize(Roles = "Candidate")]
         public async Task<IActionResult> GenerateRecommendations(Guid candidateId)

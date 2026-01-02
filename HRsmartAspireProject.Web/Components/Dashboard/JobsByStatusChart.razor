@@ -1,0 +1,60 @@
+@using HRsmartAspireProject.Web.DATAdto
+@inject IJSRuntime JSRuntime
+
+<div class="chart-container">
+    <h6 class="chart-title">
+        <i class="bi bi-bar-chart-fill me-2"></i>Jobs by Status
+    </h6>
+    <canvas id="jobsByStatusChart-@chartId"></canvas>
+</div>
+
+@code {
+    [Parameter] public List<JobWithApplicantsDTO> Jobs { get; set; } = new();
+    
+    private string chartId = Guid.NewGuid().ToString("N")[..8];
+    private bool isInitialized = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && Jobs.Any())
+        {
+            await InitializeChart();
+            isInitialized = true;
+        }
+        else if (isInitialized && Jobs.Any())
+        {
+            await UpdateChart();
+        }
+    }
+
+    private async Task InitializeChart()
+    {
+        var data = GetChartData();
+        await JSRuntime.InvokeVoidAsync("createJobsByStatusChart", 
+            $"jobsByStatusChart-{chartId}", 
+            data);
+    }
+
+    private async Task UpdateChart()
+    {
+        var data = GetChartData();
+        await JSRuntime.InvokeVoidAsync("updateJobsByStatusChart", 
+            $"jobsByStatusChart-{chartId}", 
+            data);
+    }
+
+    private object GetChartData()
+    {
+        // For now, we'll consider jobs with applicants as "active" and without as "closed"
+        // In a real scenario, you'd have an IsActive property
+        var activeCount = Jobs.Count(j => j.Applicants.Any() || j.PostedAt > DateTime.Now.AddDays(-30));
+        var closedCount = Jobs.Count - activeCount;
+
+        return new
+        {
+            labels = new[] { "Active", "Closed" },
+            data = new[] { activeCount, closedCount }
+        };
+    }
+}
+

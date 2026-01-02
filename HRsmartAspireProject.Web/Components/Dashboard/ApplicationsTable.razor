@@ -1,0 +1,134 @@
+@using HRsmartAspireProject.Web.DATAdto
+
+<div class="applications-table-container">
+    <div class="table-responsive">
+        <table class="table applications-table">
+            <thead>
+                <tr>
+                    <th>Candidate</th>
+                    <th>Application Date</th>
+                    <th>AI Match Score</th>
+                    <th>AI Summary</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var applicant in Applicants)
+                {
+                    <tr class="application-row">
+                        <td>
+                            <div class="candidate-info">
+                                <div class="candidate-avatar @GetScoreAvatarClass(applicant.MatchScore)">
+                                    @GetInitials(applicant.Name)
+                                </div>
+                                <div class="candidate-details">
+                                    <div class="candidate-name">@applicant.Name</div>
+                                    <div class="candidate-email">
+                                        <i class="bi bi-envelope"></i>
+                                        @applicant.Email
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="date-cell">
+                                <i class="bi bi-calendar3"></i>
+                                @applicant.AppliedAt.ToString("MMM dd, yyyy")
+                            </div>
+                        </td>
+                        <td>
+                            <div class="score-cell">
+                                <div class="score-badge-large @GetScoreBadgeClass(applicant.MatchScore)">
+                                    <span class="score-value">@applicant.MatchScore.ToString("F1")%</span>
+                                    <span class="score-label">@GetScoreLabel(applicant.MatchScore)</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="summary-cell">
+                                <p class="summary-text">@GetShortSummary(applicant.Summary)</p>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="actions-cell">
+                                <button class="btn btn-sm btn-outline-primary btn-action" 
+                                        @onclick="() => OnViewCv.InvokeAsync(applicant.Id)"
+                                        title="View CV">
+                                    <i class="bi bi-file-earmark-pdf"></i>
+                                    View CV
+                                </button>
+                                <button class="btn btn-sm btn-primary btn-action" 
+                                        @onclick="() => OnViewDetails.InvokeAsync(applicant)"
+                                        title="View Details">
+                                    <i class="bi bi-eye"></i>
+                                    View Details
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    [Parameter] public List<ApplicantDTO> Applicants { get; set; } = new();
+    [Parameter] public EventCallback<Guid> OnViewCv { get; set; }
+    [Parameter] public EventCallback<ApplicantDTO> OnViewDetails { get; set; }
+
+    private string GetInitials(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return "??";
+        
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length >= 2)
+            return $"{parts[0][0]}{parts[1][0]}".ToUpper();
+        else if (parts.Length == 1)
+            return parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpper();
+        return "??";
+    }
+
+    private string GetScoreBadgeClass(double score)
+    {
+        return score switch
+        {
+            >= 80 => "score-high",
+            >= 60 => "score-medium",
+            _ => "score-low"
+        };
+    }
+
+    private string GetScoreAvatarClass(double score)
+    {
+        return score switch
+        {
+            >= 80 => "avatar-high",
+            >= 60 => "avatar-medium",
+            _ => "avatar-low"
+        };
+    }
+
+    private string GetScoreLabel(double score)
+    {
+        return score switch
+        {
+            >= 80 => "Excellent",
+            >= 60 => "Good",
+            >= 40 => "Fair",
+            _ => "Low"
+        };
+    }
+
+    private string GetShortSummary(string summary)
+    {
+        if (string.IsNullOrWhiteSpace(summary))
+            return "No summary available";
+        
+        if (summary.Length > 100)
+            return summary.Substring(0, 97) + "...";
+        return summary;
+    }
+}
+
