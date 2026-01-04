@@ -45,7 +45,27 @@ namespace HRsmartAspireProject.Web.ConnetionsWithAPI
                 using var response = await _httpClient.PostAsJsonAsync(url, postData);
                 if (response.IsSuccessStatusCode)
                 {
-                    return await response.Content.ReadFromJsonAsync<T>();
+                    // Configure JSON options to handle PascalCase from API (ASP.NET Core default)
+                    // PropertyNameCaseInsensitive allows matching "AccessToken" to "AccessToken" property
+                    var options = new System.Text.Json.JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true
+                        // Don't set PropertyNamingPolicy - API returns PascalCase, we want to match it as-is
+                    };
+                    
+                    var jsonString = await response.Content.ReadAsStringAsync();
+                    var result = System.Text.Json.JsonSerializer.Deserialize<T>(jsonString, options);
+                    
+                    #if DEBUG
+                    // DEBUG: Log raw response and deserialized result
+                    Console.WriteLine($"[ApiService] HttpPOST {url} - Response JSON: {jsonString}");
+                    if (result is HRsmartAspireProject.Web.DATAdto.AuthResult authResult)
+                    {
+                        Console.WriteLine($"[ApiService] HttpPOST {url} - Deserialized AuthResult - Success: {authResult.Success}, HasToken: {!string.IsNullOrEmpty(authResult.AccessToken)}, TokenLength: {authResult.AccessToken?.Length ?? 0}, TokenPreview: {(authResult.AccessToken?.Length > 0 ? authResult.AccessToken.Substring(0, Math.Min(30, authResult.AccessToken.Length)) + "..." : "NULL")}");
+                    }
+                    #endif
+                    
+                    return result;
                 }
                 else
                 {

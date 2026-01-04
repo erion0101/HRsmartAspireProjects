@@ -5,5 +5,12 @@ using MediatR;
 
 namespace Application.Features.Commands.Command
 {
-    public record RegisterCommand(string Email, string Password, string FirstName, string LastName) : IRequest<AuthResult>;
+    public record RegisterCommand
+        (
+         string FirstName,
+        string LastName,
+        string Email, 
+        string Password
+       ) 
+        : IRequest<AuthResult>;
 }

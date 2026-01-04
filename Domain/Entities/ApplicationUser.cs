@@ -16,6 +16,8 @@ namespace Domain.Entities
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public string AccountType { get; set; }
 
+        public string? RefreshTokenUserAgent { get; set; }
+
         // Relations
         public string? RefreshToken { get; set; }
         public DateTime? RefreshTokenExpiry { get; set; }

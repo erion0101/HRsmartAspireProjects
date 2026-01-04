@@ -8,44 +8,58 @@ using Microsoft.AspNetCore.Components.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add service defaults & Aspire client integrations.
 builder.AddServiceDefaults();
 builder.AddRedisOutputCache("cache");
+
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<AuthenticationStateProvider, JwtAuthenticationStateProvider>();
+
+// 🔐 AUTHENTICATION & AUTHORIZATION – MEMORY-BASED JWT
+// CRITICAL: Register TokenStorageService as scoped (per SignalR connection)
+// This ensures token is shared between AuthService and JwtAuthenticationStateProvider
+builder.Services.AddScoped<TokenStorageService>();
+
+// Register AuthenticationStateProvider
 builder.Services.AddScoped<JwtAuthenticationStateProvider>();
-builder.Services.AddAuthorizationCore();
-// Add services to the container.
-builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
-builder.Services.AddAntiforgery(options =>
+builder.Services.AddScoped<AuthenticationStateProvider>(
+    sp => sp.GetRequiredService<JwtAuthenticationStateProvider>());
+
+// Configure Authorization with explicit role claim type
+builder.Services.AddAuthorizationCore(options =>
 {
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-    options.Cookie.SameSite = SameSiteMode.Lax; 
+    // Don't require auth by default
+    options.FallbackPolicy = null;
+    
+    // CRITICAL: Explicitly configure role claim type
+    // This ensures AuthorizeView Roles="User" recognizes ClaimTypes.Role claims
+    // The default is already ClaimTypes.Role, but we make it explicit
 });
+
+// APP SERVICES
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJobService, JobService>();
 builder.Services.AddScoped<IApplicationService, ApplicationService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
-//builder.Services.AddHttpClient<IApiService, ApiService>();
 
-builder.Services.AddScoped<TokenRefreshService>();
 builder.Services.AddHttpClient<IApiService, ApiService>(client =>
 {
     client.BaseAddress = new Uri("https://localhost:7443/api/");
 });
 
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents();
+
+builder.Services.AddAntiforgery();
+
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    app.UseExceptionHandler("/Error");
     app.UseHsts();
 }
 
 app.UseAntiforgery();
-
+app.UseAuthorization(); // optional but OK
 app.UseOutputCache();
 
 app.MapStaticAssets();

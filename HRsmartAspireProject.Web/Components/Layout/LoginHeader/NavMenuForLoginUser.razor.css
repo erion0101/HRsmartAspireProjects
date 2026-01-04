@@ -103,7 +103,8 @@ body {
     position: relative;
 }
 
-.nav-link {
+.nav-link,
+.logout-button {
     color: #ffffff;
     text-decoration: none;
     font-weight: 500;
@@ -112,9 +113,19 @@ body {
     position: relative;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     display: inline-block;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
 }
 
-.nav-link::before {
+.logout-button {
+    width: 100%;
+    text-align: left;
+}
+
+.nav-link::before,
+.logout-button::before {
     content: '';
     position: absolute;
     bottom: 0;
@@ -125,12 +136,14 @@ body {
     transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.nav-link:hover {
+.nav-link:hover,
+.logout-button:hover {
     color: #ffffff;
     transform: translateY(-2px);
 }
 
-.nav-link:hover::before {
+.nav-link:hover::before,
+.logout-button:hover::before {
     width: 100%;
 }
 
@@ -231,18 +244,21 @@ body {
         border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
 
-    .nav-link {
+    .nav-link,
+    .logout-button {
         display: block;
         padding: 1.25rem 0;
         font-size: 1.1rem;
         width: 100%;
     }
 
-    .nav-link::before {
+    .nav-link::before,
+    .logout-button::before {
         display: none;
     }
 
-    .nav-link:hover {
+    .nav-link:hover,
+    .logout-button:hover {
         transform: translateX(10px);
         padding-left: 10px;
     }

@@ -31,35 +31,40 @@ namespace Application.Features.Commands.Handler
         {
             var httpContext = _httpContextAccessor.HttpContext;
             if (httpContext == null)
-                return new AuthResult(false, "No HttpContext", null, null);
+                return new AuthResult(false, "Logout failed", null, null);
 
-            var refreshToken = httpContext.Request.Cookies["refresh_token"];
-            if (string.IsNullOrEmpty(refreshToken))
-                return new AuthResult(false, "No refresh token found", null, null);
+            // Merr refresh token nga cookie
+            httpContext.Request.Cookies.TryGetValue("refresh_token", out var refreshToken);
 
-            var hashedToken = TokenHasher.HashToken(refreshToken);
-
-            // 3️⃣ Gjej user sipas hashed token
-            var user = await _userManager.Users
-                .SingleOrDefaultAsync(u => u.RefreshToken == hashedToken, cancellationToken);
-
-            if (user != null)
+            if (!string.IsNullOrEmpty(refreshToken))
             {
-                user.RefreshToken = null;
-                user.RefreshTokenIp = null;
-                user.RefreshTokenExpiry = null;
-                await _userManager.UpdateAsync(user);
+                var hashedToken = TokenHasher.HashToken(refreshToken);
+
+                // Gjej user sipas hashed token
+                var user = await _userManager.Users
+                    .SingleOrDefaultAsync(u => u.RefreshToken == hashedToken, cancellationToken);
+
+                if (user != null)
+                {
+                    // Revoke token dhe reset fushat e lidhura
+                    user.RefreshToken = null;
+                    user.RefreshTokenExpiry = null;
+                    user.RefreshTokenIp = null;
+                    user.RefreshTokenUserAgent = null;
+
+                    await _userManager.UpdateAsync(user);
+                }
             }
 
+            // Fshi vetem refresh token cookie
             var cookieOptions = new CookieOptions
             {
                 HttpOnly = true,
                 Secure = true,
-                Expires = DateTimeOffset.UtcNow.AddDays(-1), // fshin cookie
-                SameSite = SameSiteMode.Strict
+                SameSite = SameSiteMode.Strict,
+                Expires = DateTimeOffset.UtcNow.AddDays(-1)
             };
 
-            httpContext.Response.Cookies.Append("access_token", "", cookieOptions);
             httpContext.Response.Cookies.Append("refresh_token", "", cookieOptions);
 
             return new AuthResult(true, "Logged out successfully", null, null);

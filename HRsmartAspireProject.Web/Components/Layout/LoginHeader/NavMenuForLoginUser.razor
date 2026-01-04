@@ -1,8 +1,12 @@
 ﻿@using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
-@attribute [Authorize(Roles = "User")]
+@using HRsmartAspireProject.Web.Services.IService
+@using HRsmartAspireProject.Web.DATAdto
 
 @inject IJSRuntime JSRuntime
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+@inject JwtAuthenticationStateProvider AuthProvider
 @implements IAsyncDisposable
 
 <header class="header">
@@ -14,13 +18,13 @@
         <nav class="nav">
             <ul class="nav-list">
                 <li class="nav-item">
-                    <a href="#" class="nav-link" @onclick="CloseMenuOnLinkClick">Search Jobs</a>
+                    <a href="/job" class="nav-link" @onclick="CloseMenuOnLinkClick">Search Jobs</a>
                 </li>
                 <li class="nav-item">
-                    <a href="#" class="nav-link" @onclick="CloseMenuOnLinkClick">My Profile</a>
+                    <a href="/profile" class="nav-link" @onclick="CloseMenuOnLinkClick">My Profile</a>
                 </li>
                 <li class="nav-item">
-                    <a href="/login" class="nav-link" @onclick="CloseMenuOnLinkClick">Logout</a>
+                    <button type="button" class="nav-link logout-button" @onclick="HandleLogout">Logout</button>
                 </li>
             </ul>
         </nav>
@@ -66,6 +70,20 @@
         if (IsMenuOpen)
         {
             IsMenuOpen = false;
+        }
+    }
+
+    private async Task HandleLogout()
+    {
+        CloseMenuOnLinkClick();
+        var result = await AuthService.LogoutAsync();
+        
+        // Notify AuthenticationStateProvider to update authentication state
+        AuthProvider.NotifyUserLogout();
+        
+        if (result.Success)
+        {
+            Navigation.NavigateTo("/login", forceLoad: true);
         }
     }
 

@@ -44,6 +44,7 @@ namespace Application.Features.Commands.Handler
                 Email = request.Email,
                 UserName = request.Email,
                 AccountType = "Company",
+                EmailConfirmed = true,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -66,7 +67,8 @@ namespace Application.Features.Commands.Handler
                 CompanyWebURL = request.CompanyWebURL,
                 CompanyAdress = request.CompanyAdress,
                 CompanyPostCode = request.CompanyPostCode,
-                OwnerUserId = user.Id
+                OwnerUserId = user.Id,
+                CompanyDescription = request.CompanyDescription
             };
 
             _context.Company.Add(company);

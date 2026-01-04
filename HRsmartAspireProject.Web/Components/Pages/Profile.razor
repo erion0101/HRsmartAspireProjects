@@ -1,0 +1,251 @@
+@page "/profile"
+@using Microsoft.AspNetCore.Components.Forms
+@rendermode InteractiveServer
+
+<div class="profile-container">
+    <!-- Left Sidebar -->
+    <aside class="profile-sidebar">
+        <div class="sidebar-content">
+            <div class="profile-header-section">
+                <div class="profile-avatar">
+                    <div class="avatar-circle">
+                        @if (userInfo != null)
+                        {
+                            <span>@GetInitials()</span>
+                        }
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h3 class="profile-name">@userInfo.FirstName @userInfo.LastName</h3>
+                    <p class="profile-email">@userInfo.Email</p>
+                    <p class="profile-phone">@(phoneNumber ?? "Not provided")</p>
+                    <a href="#" class="profile-link">@(profileLink ?? "Update profile link")</a>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <button class="nav-item @(activeSection == "profile" ? "active" : "")" 
+                        @onclick='() => SetActiveSection("profile")'>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <span>Profile</span>
+                </button>
+                <button class="nav-item @(activeSection == "cv" ? "active" : "")" 
+                        @onclick='() => SetActiveSection("cv")'>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    <span>CV Upload</span>
+                </button>
+                <button class="nav-item @(activeSection == "jobs" ? "active" : "")" 
+                        @onclick='() => SetActiveSection("jobs")'>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                    </svg>
+                    <span>Applied Jobs</span>
+                </button>
+            </nav>
+        </div>
+    </aside>
+
+    <!-- Right Content Area -->
+    <main class="profile-content">
+        @if (activeSection == "profile")
+        {
+            <div class="content-section">
+                <h2 class="section-title">Profile Information</h2>
+                <div class="profile-form">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <div class="form-value">
+                            <span>@userInfo.FirstName @userInfo.LastName</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <div class="form-value">
+                            <span>@userInfo.Email</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number</label>
+                        <div class="form-value">
+                            <InputText @bind-Value="phoneNumber" class="input-field" placeholder="Enter phone number" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Profile Link</label>
+                        <div class="form-value">
+                            <InputText @bind-Value="profileLink" class="input-field" placeholder="Enter profile link" />
+                        </div>
+                    </div>
+                    <button class="btn-save" @onclick="SaveProfile">Save Changes</button>
+                </div>
+            </div>
+        }
+
+        @if (activeSection == "cv")
+        {
+            <div class="content-section">
+                <h2 class="section-title">CV Upload</h2>
+                <div class="cv-upload-section">
+                    @if (cvFileName != null)
+                    {
+                        <div class="cv-info-card">
+                            <div class="cv-file-info">
+                                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="cv-icon">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                    <polyline points="14 2 14 8 20 8"></polyline>
+                                </svg>
+                                <div class="cv-details">
+                                    <h3>@cvFileName</h3>
+                                    <p class="cv-type">@cvFileType</p>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="cv-empty-state">
+                            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="empty-icon">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                            </svg>
+                            <p>No CV uploaded yet</p>
+                        </div>
+                    }
+
+                    <label class="upload-area @(isDragging ? "dragging" : "")" 
+                           @ondragenter="HandleDragEnter"
+                           @ondragleave="HandleDragLeave"
+                           @ondragover="HandleDragOver"
+                           @ondrop="HandleDrop">
+                        <InputFile ref="fileInputRef" OnChange="HandleFileSelected" class="file-input" accept=".pdf,.doc,.docx" />
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="upload-icon">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <p class="upload-text">Drag & drop your CV here</p>
+                        <p class="upload-hint">or click to browse</p>
+                        <p class="upload-formats">Supported formats: PDF, DOC, DOCX</p>
+                    </label>
+                    @if (selectedFile != null)
+                    {
+                        <div class="selected-file">
+                            <span>Selected: @selectedFile.Name</span>
+                            <button type="button" class="btn-remove" @onclick="ClearSelectedFile">Remove</button>
+                        </div>
+                    }
+                    <button type="button" class="btn-upload" @onclick="HandleCvUpload" disabled="@(selectedFile == null || isUploading)">
+                        @if (isUploading)
+                        {
+                            <span>Uploading...</span>
+                        }
+                        else if (cvFileName != null)
+                        {
+                            <span>Replace CV</span>
+                        }
+                        else
+                        {
+                            <span>Upload CV</span>
+                        }
+                    </button>
+                    @if (!string.IsNullOrEmpty(uploadMessage))
+                    {
+                        <div class="message @(uploadMessage.Contains("success") || uploadMessage.Contains("Success") ? "success" : "error")">
+                            @uploadMessage
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (activeSection == "jobs")
+        {
+            <div class="content-section">
+                <h2 class="section-title">Applied Jobs</h2>
+                @if (appliedJobs == null || !appliedJobs.Any())
+                {
+                    <div class="empty-state">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="empty-icon">
+                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                        </svg>
+                        <p>You haven't applied to any jobs yet</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="jobs-list">
+                        @foreach (var job in appliedJobs)
+                        {
+                            <div class="job-card">
+                                <div class="job-header">
+                                    <div class="job-title-section">
+                                        <h3 class="job-title">@job.JobTitle</h3>
+                                        <p class="job-company">@job.CompanyName</p>
+                                    </div>
+                                    <button class="btn-delete" @onclick="() => DeleteApplication(job.ApplicationId)" title="Remove application">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="3 6 5 6 21 6"></polyline>
+                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                                <div class="job-details">
+                                    <div class="job-detail-item">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                            <circle cx="12" cy="10" r="3"></circle>
+                                        </svg>
+                                        <span>@job.Location</span>
+                                    </div>
+                                    <div class="job-detail-item">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                                        </svg>
+                                        <span>@job.JobType</span>
+                                    </div>
+                                    <div class="job-detail-item">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <circle cx="12" cy="12" r="10"></circle>
+                                            <polyline points="12 6 12 12 16 14"></polyline>
+                                        </svg>
+                                        <span>Applied: @job.AppliedAt.ToString("MMM dd, yyyy")</span>
+                                    </div>
+                                    @if (job.Deadline.HasValue)
+                                    {
+                                        <div class="job-detail-item">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <circle cx="12" cy="12" r="10"></circle>
+                                                <polyline points="12 6 12 12 16 14"></polyline>
+                                            </svg>
+                                            <span>Deadline: @job.Deadline.Value.ToString("MMM dd, yyyy")</span>
+                                        </div>
+                                    }
+                                </div>
+                                @if (job.OverallScore.HasValue)
+                                {
+                                    <div class="job-score">
+                                        <span class="score-label">Match Score:</span>
+                                        <span class="score-value">@job.OverallScore.Value.ToString("F1")%</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </main>
+</div>
+

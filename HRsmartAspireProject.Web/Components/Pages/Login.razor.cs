@@ -20,6 +20,23 @@ namespace HRsmartAspireProject.Web.Components.Pages
         [SupplyParameterFromQuery]
         public string? ReturnUrl { get; set; }
 
+        [Parameter]
+        [SupplyParameterFromQuery]
+        public string? Mode { get; set; }
+
+        protected override void OnInitialized()
+        {
+            // Check if Mode query parameter is set to "register"
+            if (Mode == "register")
+            {
+                showRegister = true;
+            }
+            else
+            {
+                showRegister = false; // Default to login form
+            }
+        }
+
         private void ToggleForm(bool showRegisterForm)
         {
             showRegister = showRegisterForm;
@@ -39,12 +56,19 @@ namespace HRsmartAspireProject.Web.Components.Pages
                 var result = await AuthService.RegisterAsync(registerModel.Email, registerModel.Password, registerModel.FirstName, registerModel.LastName);
                 if (result.Success)
                 {
+                    // Notify authentication state change
                     AuthProvider.NotifyUserAuthentication();
+                    
+                    // Wait a bit longer to ensure state propagation in Blazor Server
+                    await Task.Delay(200);
+                    
+                    // Force UI update before navigation
+                    await InvokeAsync(StateHasChanged);
 
                     if (!string.IsNullOrEmpty(ReturnUrl))
-                        Navigation.NavigateTo(ReturnUrl);
+                        Navigation.NavigateTo(ReturnUrl, forceLoad: false);
                     else
-                        Navigation.NavigateTo("/");
+                        Navigation.NavigateTo("/", forceLoad: false);
                 }
                 else
                 {
@@ -75,22 +99,56 @@ namespace HRsmartAspireProject.Web.Components.Pages
 
             try
             {
-                var result = await AuthService.LoginAsync(loginModel.Email, loginModel.Password);
-
-                if (result.Success)
+                AuthResult result;
+                
+                // Call appropriate login method based on login type
+                if (loginType == "company")
                 {
-                    AuthProvider.NotifyUserAuthentication(); 
-                    Navigation.NavigateTo("/job"); 
+                    result = await AuthService.LoginCompanyAsync(loginModel.Email, loginModel.Password);
                 }
                 else
                 {
+                    result = await AuthService.LoginAsync(loginModel.Email, loginModel.Password);
+                }
+
+                if (result.Success)
+                {
+                    // DEBUG: Verify token in result
+                    #if DEBUG
+                    System.Diagnostics.Debug.WriteLine($"[Login] HandleLogin - Result Success: {result.Success}, HasToken: {!string.IsNullOrEmpty(result.AccessToken)}, TokenLength: {result.AccessToken?.Length ?? 0}");
+                    #endif
+                    
+                    // CRITICAL: Ensure token is stored before notifying
+                    // The token should already be stored in AuthService.LoginAsync
+                    // But we verify and notify here as well
+                    
+                    // Small delay to ensure token storage is complete
+                    await Task.Delay(50);
+                    
+                    // Notify authentication state change
+                    AuthProvider.NotifyUserAuthentication();
+                    
+                    // Wait for state propagation in Blazor Server
+                    await Task.Delay(300);
+                    
+                    // Force UI update before navigation
+                    await InvokeAsync(StateHasChanged);
+                    
+                    // Navigate WITHOUT forceLoad to maintain SignalR connection and service scope
+                    Navigation.NavigateTo("/job", forceLoad: false); 
+                }
+                else
+                {
+                    #if DEBUG
+                    System.Diagnostics.Debug.WriteLine($"[Login] HandleLogin - Login FAILED - Success: {result?.Success}, Message: {result?.Message}");
+                    #endif
                     
                     loginMessage = "Email or password is requaird";
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                loginMessage = "There was problem with server,Plase try later.";
+                loginMessage = $"There was problem with server, Please try later. Error: {ex.Message}";
             }
         }
         public class RegisterModel

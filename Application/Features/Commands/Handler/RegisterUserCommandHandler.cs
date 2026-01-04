@@ -44,6 +44,8 @@ namespace Application.Features.Commands.Handler
                 UserName = request.Email,
                 FirstName = request.FirstName,
                 LastName = request.LastName,
+                AccountType = "User",
+                EmailConfirmed = true,
                 CreatedAt = DateTime.UtcNow
             };
             var result = await _userManager.CreateAsync(user, request.Password);

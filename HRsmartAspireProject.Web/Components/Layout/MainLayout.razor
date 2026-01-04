@@ -3,25 +3,36 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components
 @using Microsoft.AspNetCore.Components.Routing
+@using HRsmartAspireProject.Web.Components.Layout.CompanyHeader
+@using System.Linq
+@using System.Security.Claims
+
+
 @inherits LayoutComponentBase
 @implements IDisposable
-
 <div class="page">
   @if (!IsLoginPage)
   {
-    <div class="top-row">
-      <AuthorizeView>
-        <NotAuthorized>
-          <NavMenu />
-        </NotAuthorized>
-        <Authorized Roles="User">
-          <NavMenuForLoginUser />
-        </Authorized>
-          <Authorized Roles="Company">
-          <NavMenuForLoginUser />
-        </Authorized>
-      </AuthorizeView>
-    </div>
+     <div class="top-row">
+            <AuthorizeView Roles="User">
+                <Authorized>
+                    <NavMenuForLoginUser />
+                </Authorized>
+            </AuthorizeView>
+
+            <AuthorizeView Roles="Company">
+                <Authorized>
+                    <CompanyHeader />
+                </Authorized>
+            </AuthorizeView>
+
+            <AuthorizeView>
+                <NotAuthorized>
+                    <NavMenu />
+                </NotAuthorized>
+            </AuthorizeView>
+
+        </div>
   }
     <main>
         <article class="content">
@@ -35,20 +46,34 @@
 
 @code {
     [Inject] private NavigationManager NavigationManager { get; set; } = default!;
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
     
     private bool IsLoginPage => NavigationManager.Uri.Contains("/login", StringComparison.OrdinalIgnoreCase);
     
-    protected override void OnAfterRender(bool firstRender)
+    protected override async Task OnInitializedAsync()
     {
-        if (firstRender)
+        NavigationManager.LocationChanged += OnLocationChanged;
+        
+        // Ensure we react to authentication state changes
+        if (AuthenticationState != null)
         {
-            NavigationManager.LocationChanged += OnLocationChanged;
+            var authState = await AuthenticationState;
         }
     }
     
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        StateHasChanged();
+        if (firstRender)
+        {
+            // Force initial render check
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+    
+    private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        // Force UI refresh on navigation to pick up auth state changes
+        await InvokeAsync(StateHasChanged);
     }
     
     public void Dispose()

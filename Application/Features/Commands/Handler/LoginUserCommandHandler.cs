@@ -9,6 +9,7 @@ using HRsmartAspireProject.Domain.Interfaces;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -40,54 +41,59 @@ namespace Application.Features.Commands.Handler
 
         public async Task<AuthResult> Handle(LoginCommand request, CancellationToken cancellationToken)
         {
-            var httpContext = _httpContextAccessor.HttpContext;
-            var ip = httpContext?.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            var httpContext = _httpContextAccessor.HttpContext!;
+            var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            var userAgent = httpContext.Request.Headers["User-Agent"].ToString() ?? "unknown";
 
-            // 1️⃣ Brute-force / Rate limiting
-            if (_loginAttemptService.IsBlocked(ip))
-                return new AuthResult(false, "Too many login attempts. Try again later.", null, null);
+            var email = request.Email.Trim().ToLower();
+            var attemptKey = $"{ip}:{email}";
 
-            // 2️⃣ Gjej user
-            var user = await _userManager.FindByEmailAsync(request.Email);
-            if (user == null)
+            if (_loginAttemptService.IsBlocked(attemptKey))
+                return new AuthResult(false, "Invalid credentials", null, null);
+
+            var normalizedEmail = _userManager.NormalizeEmail(email);
+            if(normalizedEmail == null)
+                return new AuthResult(false, "Invalid credentials", null, null);
+            var user = await _userManager.Users
+                .FirstOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail, cancellationToken);
+
+
+            if (user == null || !user.EmailConfirmed)
             {
-                _loginAttemptService.AddAttempt(ip);
-                return new AuthResult(false, "User not found", null, null);
+                _loginAttemptService.AddAttempt(attemptKey);
+                return new AuthResult(false, "Invalid credentials", null, null);
             }
 
-            var passwordValid = await _userManager.CheckPasswordAsync(user, request.Password);
-            if (!passwordValid)
+            if (!await _userManager.IsInRoleAsync(user, "User"))
             {
-                _loginAttemptService.AddAttempt(ip);
-                return new AuthResult(false, "Invalid password", null, null);
+                _loginAttemptService.AddAttempt(attemptKey);
+                return new AuthResult(false, "Invalid credentials", null, null);
             }
 
-            _loginAttemptService.ResetAttempts(ip);
+            if (!await _userManager.CheckPasswordAsync(user, request.Password))
+            {
+                _loginAttemptService.AddAttempt(attemptKey);
+                return new AuthResult(false, "Invalid credentials", null, null);
+            }
+
+            _loginAttemptService.ResetAttempts(attemptKey);
 
             var roles = await _userManager.GetRolesAsync(user);
             var accessToken = _jwt.GenerateToken(user, roles);
             var refreshToken = _jwt.GenerateRefreshToken();
 
-            user.RefreshToken = TokenHasher.HashToken(refreshToken); // hash token
-            user.RefreshTokenIp = ip;
+            user.RefreshToken = TokenHasher.HashToken(refreshToken);
             user.RefreshTokenExpiry = DateTime.UtcNow.AddDays(7);
+            user.RefreshTokenIp = ip;
+            user.RefreshTokenUserAgent = userAgent;
+
             await _userManager.UpdateAsync(user);
 
-            var cookieOptions = new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = true,
-                SameSite = SameSiteMode.Strict,
-                Expires = DateTimeOffset.UtcNow.AddDays(7) // refresh token cookie
-            };
+            // Refresh token ruhet në database, jo në cookie
+            // Në Blazor Server, cookies nuk funksionojnë siç duhet për server-side requests
+            // Access token ruhet në memory server-side
 
-            if (httpContext != null)
-            {
-                httpContext.Response.Cookies.Append("access_token", accessToken, cookieOptions);
-                httpContext.Response.Cookies.Append("refresh_token", refreshToken, cookieOptions);
-            }
-
-            return new AuthResult(true, "Login successful", accessToken, refreshToken);
+            return new AuthResult(true, "Login successful", accessToken, null);
         }
 
     }

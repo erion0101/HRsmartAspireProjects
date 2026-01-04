@@ -6,6 +6,7 @@ using Domain.Entities;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,7 +33,7 @@ namespace Application.Features.Commands.Handler
             _httpContextAccessor = httpContextAccessor;
             _loginAttemptService = loginAttemptService;
         }
-        public async Task<AuthResult> Handle(LoginCompanyCommand request, CancellationToken cancellationToken)
+       public async Task<AuthResult> Handle(LoginCompanyCommand request, CancellationToken cancellationToken)
         {
             var httpContext = _httpContextAccessor.HttpContext;
             var ip = httpContext?.Connection.RemoteIpAddress?.ToString() ?? "unknown";
@@ -44,59 +45,41 @@ namespace Application.Features.Commands.Handler
             if (user == null)
             {
                 _loginAttemptService.AddAttempt(ip);
-                return new AuthResult(false, "User not found", null, null);
+                return new AuthResult(false, "Invalid credentials", null, null);
             }
 
-            var roles = await _userManager.GetRolesAsync(user);
-
-            if (!roles.Contains("Company"))
+            // ✅ KONTROLLI I ROLIT (KY ËSHTË ÇELËSI)
+            var isCompany = await _userManager.IsInRoleAsync(user, "Company");
+            if (!isCompany)
             {
                 _loginAttemptService.AddAttempt(ip);
-                return new AuthResult(false, "Not a company account", null, null);
+                return new AuthResult(false, "This account is not a company account", null, null);
             }
 
             var passwordValid = await _userManager.CheckPasswordAsync(user, request.Password);
             if (!passwordValid)
             {
                 _loginAttemptService.AddAttempt(ip);
-                return new AuthResult(false, "Invalid password", null, null);
+                return new AuthResult(false, "Invalid credentials", null, null);
             }
 
             _loginAttemptService.ResetAttempts(ip);
 
-            // 5️⃣ Gjenero JWT & refresh token
+            var roles = await _userManager.GetRolesAsync(user);
+
             var accessToken = _jwt.GenerateToken(user, roles);
             var refreshToken = _jwt.GenerateRefreshToken();
 
             user.RefreshToken = TokenHasher.HashToken(refreshToken);
             user.RefreshTokenIp = ip;
             user.RefreshTokenExpiry = DateTime.UtcNow.AddDays(7);
+
             await _userManager.UpdateAsync(user);
 
-            // 6️⃣ Vendos cookie të ndara për siguri
-            if (httpContext != null)
-            {
-                // Access token skadon shpejt (30 min)
-                httpContext.Response.Cookies.Append("access_token", accessToken, new CookieOptions
-                {
-                    HttpOnly = true,
-                    Secure = true,
-                    SameSite = SameSiteMode.Strict,
-                    Expires = DateTimeOffset.UtcNow.AddMinutes(30)
-                });
-
-                // Refresh token skadon më vonë (7 ditë)
-                httpContext.Response.Cookies.Append("refresh_token", refreshToken, new CookieOptions
-                {
-                    HttpOnly = true,
-                    Secure = true,
-                    SameSite = SameSiteMode.Strict,
-                    Expires = DateTimeOffset.UtcNow.AddDays(7)
-                });
-            }
+          
 
             return new AuthResult(true, "Company login successful", accessToken, refreshToken);
-
         }
+
     }
 }

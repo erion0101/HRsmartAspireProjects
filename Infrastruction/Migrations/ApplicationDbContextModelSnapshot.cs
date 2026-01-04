@@ -89,6 +89,9 @@ namespace Infrastruction.Migrations
                     b.Property<string>("RefreshTokenIp")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("RefreshTokenUserAgent")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
 

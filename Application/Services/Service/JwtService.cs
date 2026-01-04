@@ -70,51 +70,44 @@ namespace Application.Services.Service
             if (httpContext == null)
                 return new AuthResult(false, "No HttpContext", null, null);
 
-            var refreshToken = httpContext.Request.Cookies["refresh_token"];
-            if (string.IsNullOrEmpty(refreshToken))
-                return new AuthResult(false, "No refresh token", null, null);
+            // Get user ID from the access token (sent in Authorization header)
+            var userIdClaim = httpContext.User?.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+                return new AuthResult(false, "Invalid or missing access token", null, null);
 
-            // 1️⃣ Gjej user-at që kanë refresh token
-            var users = await _userManager.Users
-                .Where(u => u.RefreshToken != null)
-                .ToListAsync();
-
-            // 2️⃣ Verifiko hash-in
-            var user = users.FirstOrDefault(u =>
-                TokenHasher.VerifyToken(refreshToken, u.RefreshToken));
-
+            // Find user by ID
+            var user = await _userManager.FindByIdAsync(userId.ToString());
             if (user == null)
-                return new AuthResult(false, "Invalid refresh token", null, null);
+                return new AuthResult(false, "User not found", null, null);
 
+            // Get refresh token from database (not from cookies)
+            if (string.IsNullOrEmpty(user.RefreshToken))
+                return new AuthResult(false, "No refresh token found in database", null, null);
+
+            // Verify refresh token is not expired
             if (user.RefreshTokenExpiry < DateTime.UtcNow)
                 return new AuthResult(false, "Refresh token expired", null, null);
 
+            // Verify IP binding (optional security check)
             var currentIp = httpContext.Connection.RemoteIpAddress?.ToString();
-            if (user.RefreshTokenIp != currentIp)
+            if (!string.IsNullOrEmpty(user.RefreshTokenIp) && user.RefreshTokenIp != currentIp)
                 return new AuthResult(false, "IP mismatch", null, null);
 
+            // Generate new tokens
             var roles = await _userManager.GetRolesAsync(user);
             var newAccessToken = GenerateToken(user, roles);
             var newRefreshToken = GenerateRefreshToken();
 
+            // Update refresh token in database (not in cookies)
             user.RefreshToken = TokenHasher.HashToken(newRefreshToken);
             user.RefreshTokenExpiry = DateTime.UtcNow.AddDays(7);
             user.RefreshTokenIp = currentIp;
 
             await _userManager.UpdateAsync(user);
 
-            var cookieOptions = new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = true,
-                SameSite = SameSiteMode.Strict,
-                Expires = DateTimeOffset.UtcNow.AddDays(7)
-            };
-
-            httpContext.Response.Cookies.Append("access_token", newAccessToken, cookieOptions);
-            httpContext.Response.Cookies.Append("refresh_token", newRefreshToken, cookieOptions);
-
-            return new AuthResult(true, "Token refreshed", newAccessToken, newRefreshToken);
+            // Return new access token (client stores it in memory)
+            // Refresh token stays in database, not returned to client
+            return new AuthResult(true, "Token refreshed", newAccessToken, null);
         }
     }
 }

@@ -33,7 +33,7 @@ namespace HRsmartAspireProject.ApiService.Contollers
         {
             var command = new RegisterCompanyCommand
                 (dto.Email, dto.Password, dto.CompanyName, 
-                dto.CompanyWebURL, dto.CompanyAdress, dto.CompanyPostCode);
+                dto.CompanyWebURL, dto.CompanyAdress, dto.CompanyPostCode,dto.CompanyDescription);
             var result = await _mediator.Send(command);
             if (!result.Success) return BadRequest(result.Message);
 
@@ -45,7 +45,9 @@ namespace HRsmartAspireProject.ApiService.Contollers
         [Route("[action]")]
         public async Task<IActionResult> Register(RegisterDto dto)
         {
-            var result = await _mediator.Send(new RegisterCommand(dto.Email, dto.Password, dto.FirstName, dto.LastName));
+
+            var command = new RegisterCommand(dto.FirstName, dto.LastName, dto.Email, dto.Password);
+            var result = await _mediator.Send(command);
             if (!result.Success) return BadRequest(result.Message);
             return Ok(result);
         }
@@ -54,7 +56,8 @@ namespace HRsmartAspireProject.ApiService.Contollers
 
         public async Task<IActionResult> LoginCompany(LoginCompanyCommand command)
         {
-            var result = await _mediator.Send(new LoginCommand(command.Email, command.Password));
+            var commands = new LoginCompanyCommand(command.Email, command.Password);
+            var result = await _mediator.Send(commands);
             if (!result.Success) return BadRequest(result.Message);
             return Ok(result);
         }
@@ -75,7 +78,8 @@ namespace HRsmartAspireProject.ApiService.Contollers
         {
             var command = new LogoutCommand();
             var result = await _mediator.Send(command);
-            if (!result.Success)return BadRequest(result); return Ok(result);
+            if (!result.Success)return BadRequest(result); 
+            return Ok(result);
         }
 
 

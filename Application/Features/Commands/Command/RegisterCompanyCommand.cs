@@ -14,6 +14,7 @@ namespace Application.Features.Commands.Command
         string CompanyName,
         string CompanyWebURL,
         string CompanyAdress,
-        int CompanyPostCode
+        int CompanyPostCode,
+        string CompanyDescription
     ) : IRequest<AuthResult>;
 }
