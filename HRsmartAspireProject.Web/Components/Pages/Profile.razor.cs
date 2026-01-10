@@ -1,80 +1,98 @@
+using HRsmartAspireProject.Web.Services.IService;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Components.Authorization;
+using System.Security.Claims;
 
 namespace HRsmartAspireProject.Web.Components.Pages
 {
     public partial class Profile : ComponentBase
     {
-        // Mock user data - UI only
-        private MockUserInfo userInfo = new()
-        {
-            FirstName = "John",
-            LastName = "Doe",
-            Email = "john.doe@example.com"
-        };
+        [Inject] private IProfileService ProfileService { get; set; } = default!;
+        [Inject] private AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
+        [Inject] private ICvService CvService { get; set; } = default!;
 
-        private string? phoneNumber = "+1 (555) 123-4567";
-        private string? profileLink = "https://linkedin.com/in/johndoe";
+        private UserProfileDTO? userProfile;
+        private MockUserInfo userInfo = new();
+        private string? phoneNumber;
+        private string? originalPhoneNumber;
+        private string? profileLink;
+        private string? originalProfileLink;
         private string activeSection = "profile";
-        private string? cvFileName = "John_Doe_Resume.pdf";
-        private string? cvFileType = "PDF";
+        private string? cvFileName;
+        private string? cvFileType;
         private IBrowserFile? selectedFile;
         private bool isUploading = false;
         private bool isDragging = false;
+        private bool isLoading = true;
+        private bool isSaving = false;
+        private bool hasUnsavedChanges = false;
         private string uploadMessage = string.Empty;
         private List<AppliedJobViewModel> appliedJobs = new();
         private CvUploadModel cvUploadModel = new();
         private InputFile? fileInputRef;
 
-        protected override void OnInitialized()
+        protected override async Task OnInitializedAsync()
         {
-            // Load mock data
-            LoadMockData();
+            await LoadProfileData();
         }
 
-        private void LoadMockData()
+        private async Task LoadProfileData()
         {
-            // Mock applied jobs data
-            appliedJobs = new List<AppliedJobViewModel>
+            try
             {
-                new AppliedJobViewModel
+                isLoading = true;
+                
+                // Load user profile
+                userProfile = await ProfileService.GetProfileAsync();
+                if (userProfile != null)
                 {
-                    ApplicationId = Guid.NewGuid(),
-                    JobId = Guid.NewGuid(),
-                    JobTitle = "Senior Software Engineer",
-                    CompanyName = "Tech Solutions Inc.",
-                    Location = "San Francisco, CA",
-                    JobType = "Full-time",
-                    AppliedAt = DateTime.Now.AddDays(-5),
-                    Deadline = DateTime.Now.AddDays(25),
-                    OverallScore = 87.5
-                },
-                new AppliedJobViewModel
-                {
-                    ApplicationId = Guid.NewGuid(),
-                    JobId = Guid.NewGuid(),
-                    JobTitle = "Full Stack Developer",
-                    CompanyName = "Innovation Labs",
-                    Location = "Remote",
-                    JobType = "Full-time",
-                    AppliedAt = DateTime.Now.AddDays(-12),
-                    Deadline = DateTime.Now.AddDays(18),
-                    OverallScore = 92.3
-                },
-                new AppliedJobViewModel
-                {
-                    ApplicationId = Guid.NewGuid(),
-                    JobId = Guid.NewGuid(),
-                    JobTitle = "Backend Developer",
-                    CompanyName = "Cloud Systems",
-                    Location = "New York, NY",
-                    JobType = "Part-time",
-                    AppliedAt = DateTime.Now.AddDays(-20),
-                    Deadline = DateTime.Now.AddDays(10),
-                    OverallScore = 78.9
+                    userInfo = new MockUserInfo
+                    {
+                        FirstName = userProfile.FirstName,
+                        LastName = userProfile.LastName,
+                        Email = userProfile.Email
+                    };
+                    phoneNumber = userProfile.PhoneNumber;
+                    originalPhoneNumber = userProfile.PhoneNumber;
+                    profileLink = userProfile.LinkedIn;
+                    originalProfileLink = userProfile.LinkedIn;
+                    
+                    // Load CV file info if exists
+                    if (userProfile.CVFile != null)
+                    {
+                        cvFileName = userProfile.CVFile.FileName;
+                        cvFileType = userProfile.CVFile.FileType;
+                    }
                 }
-            };
+                
+                // Reset unsaved changes flag after loading
+                hasUnsavedChanges = false;
+
+                // Load applied jobs
+                var applications = await ProfileService.GetMyApplicationsAsync();
+                appliedJobs = applications.Select(app => new AppliedJobViewModel
+                {
+                    ApplicationId = app.ApplicationId,
+                    JobId = app.JobId,
+                    JobTitle = app.JobTitle,
+                    CompanyName = app.CompanyName,
+                    Location = app.Location,
+                    JobType = app.EmploymentType,
+                    AppliedAt = app.AppliedAt,
+                    OverallScore = app.MatchScore
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading profile data: {ex.Message}");
+                uploadMessage = $"Error loading profile: {ex.Message}";
+            }
+            finally
+            {
+                isLoading = false;
+            }
         }
 
         private void SetActiveSection(string section)
@@ -90,12 +108,51 @@ namespace HRsmartAspireProject.Web.Components.Pages
             return (first + last).ToUpper();
         }
 
+        private void OnFieldChanged()
+        {
+            // Check if there are unsaved changes
+            hasUnsavedChanges = (phoneNumber != originalPhoneNumber) || (profileLink != originalProfileLink);
+            StateHasChanged();
+        }
+
         private async Task SaveProfile()
         {
-            // UI only - simulate save
-            uploadMessage = "Profile updated successfully!";
-            await Task.Delay(2000);
-            uploadMessage = string.Empty;
+            try
+            {
+                isSaving = true;
+                uploadMessage = string.Empty;
+                
+                // Call API to save profile changes
+                var success = await ProfileService.UpdateProfileAsync(phoneNumber, profileLink);
+                
+                if (success)
+                {
+                    // Update the original values after successful save
+                    originalPhoneNumber = phoneNumber;
+                    originalProfileLink = profileLink;
+                    
+                    hasUnsavedChanges = false;
+                    uploadMessage = "Profile updated successfully!";
+                    
+                    // Reload profile data to ensure consistency
+                    await LoadProfileData();
+                }
+                else
+                {
+                    uploadMessage = "Failed to update profile. Please try again.";
+                }
+                
+                await Task.Delay(1500);
+                uploadMessage = string.Empty;
+            }
+            catch (Exception ex)
+            {
+                uploadMessage = $"Error saving profile: {ex.Message}";
+            }
+            finally
+            {
+                isSaving = false;
+            }
         }
 
         private void HandleFileSelected(InputFileChangeEventArgs e)
@@ -142,22 +199,81 @@ namespace HRsmartAspireProject.Web.Components.Pages
             isUploading = true;
             uploadMessage = string.Empty;
 
-            // UI only - simulate upload
-            await Task.Delay(1500); // Simulate upload delay
-
-            cvFileName = selectedFile.Name;
-            cvFileType = Path.GetExtension(selectedFile.Name).ToUpper().Replace(".", "");
-            selectedFile = null;
-            uploadMessage = "CV uploaded successfully!";
-            isUploading = false;
+            try
+            {
+                // Upload CV to database
+                var success = await CvService.UploadCvAsync(selectedFile);
+                
+                if (success)
+                {
+                    cvFileName = selectedFile.Name;
+                    cvFileType = Path.GetExtension(selectedFile.Name).ToUpper().Replace(".", "");
+                    selectedFile = null;
+                    uploadMessage = "CV uploaded successfully!";
+                    
+                    // Reload profile data to get updated CV info
+                    await LoadProfileData();
+                }
+                else
+                {
+                    uploadMessage = "Failed to upload CV. Please try again.";
+                }
+            }
+            catch (Exception ex)
+            {
+                uploadMessage = $"Error uploading CV: {ex.Message}";
+            }
+            finally
+            {
+                isUploading = false;
+            }
         }
 
-        private void DeleteApplication(Guid applicationId)
+        private async Task DeleteApplication(Guid applicationId)
         {
-            // UI only - remove from list
-            appliedJobs = appliedJobs.Where(j => j.ApplicationId != applicationId).ToList();
-            uploadMessage = "Application removed successfully";
-            StateHasChanged();
+            try
+            {
+                uploadMessage = string.Empty;
+                StateHasChanged();
+                
+                // Delete from database
+                var success = await ProfileService.DeleteApplicationAsync(applicationId);
+                
+                if (success)
+                {
+                    // Remove from UI list
+                    appliedJobs = appliedJobs.Where(j => j.ApplicationId != applicationId).ToList();
+                    uploadMessage = "Application removed successfully";
+                    
+                    // Reload profile data to ensure consistency
+                    await LoadProfileData();
+                }
+                else
+                {
+                    uploadMessage = "Failed to delete application. Please try again.";
+                }
+                
+                await Task.Delay(2000);
+                uploadMessage = string.Empty;
+                await InvokeAsync(StateHasChanged);
+            }
+            catch (System.Net.Http.HttpRequestException httpEx)
+            {
+                uploadMessage = $"Error: {httpEx.Message}";
+                Console.WriteLine($"[Profile] HTTP Error deleting application: {httpEx.Message}");
+                await Task.Delay(2000);
+                uploadMessage = string.Empty;
+                await InvokeAsync(StateHasChanged);
+            }
+            catch (Exception ex)
+            {
+                uploadMessage = $"Error deleting application: {ex.Message}";
+                Console.WriteLine($"[Profile] Error deleting application: {ex.Message}");
+                Console.WriteLine($"[Profile] StackTrace: {ex.StackTrace}");
+                await Task.Delay(2000);
+                uploadMessage = string.Empty;
+                await InvokeAsync(StateHasChanged);
+            }
         }
 
         private class CvUploadModel { }

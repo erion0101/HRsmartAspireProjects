@@ -1,4 +1,4 @@
-﻿using Application.Features.Commands.Command;
+using Application.Features.Commands.Command;
 using Application.Features.Querys.Query;
 using Domain.Entities;
 using HRsmartAspireProject.Domain.Entities;
@@ -22,13 +22,27 @@ namespace HRsmartAspireProject.ApiService.Contollers
         }
 
         [HttpPost("upload")]
-        //[Authorize(Roles = "Candidate")]
+        [Authorize(Roles = "User")]
         public async Task<IActionResult> Upload([FromForm]UploadCVCommand cmd)
         {
             if (cmd.CvFile is null || cmd.CvFile.Length == 0)
                 return BadRequest("Invalid file.");
 
-            var result = await _mediator.Send(cmd);
+            // Get UserId from claims (logged in user)
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out var userGuid))
+                return Unauthorized("User not authenticated.");
+
+            // Override UserID with the logged in user's ID
+            var command = new UploadCVCommand(
+                cmd.FileName,
+                cmd.FileType,
+                userGuid, // Use logged in user's ID
+                DateTime.UtcNow,
+                cmd.CvFile
+            );
+
+            var result = await _mediator.Send(command);
             return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
         }
 
@@ -52,7 +66,7 @@ namespace HRsmartAspireProject.ApiService.Contollers
                 _ => "application/octet-stream"
             };
 
-            // Kthe file për shkarkim
+            // Kthe file për shkarkim me Content-Disposition header për emrin e file-it
             return File(cv.CvFile, contentType, cv.FileName);
         }
     }

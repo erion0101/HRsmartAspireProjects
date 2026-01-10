@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using HRsmartAspireProject.ApiService.DTOs;
 using Microsoft.Extensions.Logging;
+using System.Threading;
 
 namespace HRsmartAspireProject.ApiService.Services;
 
@@ -17,6 +18,10 @@ public class PythonCvService : IPythonCvService
     {
         _httpClient = httpClientFactory.CreateClient("cv-python-service");
         _logger = logger;
+        
+        // Log BaseAddress for debugging - this should be set to Python service URL
+        _logger.LogInformation("PythonCvService initialized - BaseAddress: {BaseAddress}", 
+            _httpClient.BaseAddress?.ToString() ?? "null (will use service discovery)");
     }
 
     /// <summary>
@@ -33,20 +38,27 @@ public class PythonCvService : IPythonCvService
                 request.Cv?.CvFile?.Length ?? 0
             );
 
-            // Use service discovery format - Aspire will resolve to https://cv-python-service:8443
-            // If BaseAddress is set (from CV_PYTHON_SERVICE_URL env var), use relative URI
-            // Otherwise, use full URI with service discovery format
-            var requestUri = _httpClient.BaseAddress != null 
-                ? "/api/cv-job/match"  // Use relative URI if BaseAddress is set
-                : "https+http://cv-python-service/api/cv-job/match"; // Use service discovery format
+            // CRITICAL: Always use relative URI - BaseAddress should always be set
+            // This ensures retry will use the same BaseAddress and not resolve to wrong URL
+            // BaseAddress is set in Program.cs either from CV_PYTHON_SERVICE_URL or service discovery format
+            var requestUri = "/api/cv-job/match"; // Always use relative URI - BaseAddress must be set
             
-            _logger.LogDebug("Calling Python service: {RequestUri} (BaseAddress: {BaseAddress})", 
-                requestUri, _httpClient.BaseAddress?.ToString() ?? "null");
+            // Log the actual URL being used for debugging
+            var fullUrl = _httpClient.BaseAddress != null 
+                ? new Uri(_httpClient.BaseAddress, requestUri).ToString()
+                : requestUri;
+            
+            _logger.LogInformation("Calling Python service: {RequestUri} (BaseAddress: {BaseAddress}, FullUrl: {FullUrl})", 
+                requestUri, _httpClient.BaseAddress?.ToString() ?? "null", fullUrl);
+            
+            // Create a longer cancellation token for Python service (can take up to 20 minutes to match timeout)
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromMinutes(20)); // Match the HttpClient timeout
             
             var response = await _httpClient.PostAsJsonAsync(
                 requestUri,
                 request,
-                cancellationToken: ct
+                cancellationToken: cts.Token
             );
 
             if (!response.IsSuccessStatusCode)

@@ -1,4 +1,4 @@
-﻿using Domain.Entities;
+using Domain.Entities;
 using Domain.ValueObject;
 using HRsmartAspireProject.Domain.Entities;
 using HRsmartAspireProject.Domain.Interfaces;
@@ -131,6 +131,7 @@ namespace Infrastruction.Repositories
                     CompanyName = j.Company.CompanyName,
                     PostedAt = j.PostedAt,
                     DepartamentName = j.Departament.DepartamentName,
+                    Location = j.Location,
                     MinSalary = j.MinSalary,
                     MaxSalary = j.MaxSalary,
                     JobTypeName = j.JobType.Name,

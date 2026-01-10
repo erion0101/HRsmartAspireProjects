@@ -5,7 +5,9 @@
 @using Microsoft.AspNetCore.Components
 @inject IDashboardService DashboardService
 @inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
 @rendermode InteractiveServer
+@implements IAsyncDisposable
 
 <PageTitle>Company Dashboard</PageTitle>
 
@@ -27,6 +29,55 @@
     }
     else
     {
+         <div class="cardBox">
+                <div class="card">
+                    <div>
+                        <div class="numbers">@jobs.Count</div>
+                        <div class="cardName">Total Jobs</div>
+                    </div>
+                    <div class="iconBx">
+                        <ion-icon name="briefcase-outline"></ion-icon>
+                    </div>
+                </div>
+                <div class="card">
+                    <div>
+                        <div class="numbers">@totalApplications</div>
+                        <div class="cardName">Total Applications</div>
+                    </div>
+                    <div class="iconBx">
+                        <ion-icon name="people-outline"></ion-icon>
+                    </div>
+                </div>
+                <div class="card">
+                    <div>
+                        <div class="numbers">@activeJobs</div>
+                        <div class="cardName">Active Jobs</div>
+                    </div>
+                    <div class="iconBx">
+                        <ion-icon name="checkmark-circle-outline"></ion-icon>
+                    </div>
+                </div>
+                <div class="card">
+                    <div>
+                        <div class="numbers">@averageMatchScore.ToString("F0")%</div>
+                        <div class="cardName">Avg Match Score</div>
+                    </div>
+                    <div class="iconBx">
+                        <ion-icon name="trophy-outline"></ion-icon>
+                    </div>
+                </div>
+            </div>
+             <!--Add Chart-->
+            <div class="graphBox">
+                <div class="box">
+                    <canvas id="myChart"></canvas>
+                </div>
+                <div class="box">
+                    <canvas id="earning"></canvas>
+                </div>
+            </div>
+
+
         <div class="dashboard-content">
             <div class="jobs-table-container">
                 <div class="table-header">
@@ -136,6 +187,23 @@
     private string? selectedLocation;
     private string? selectedStatus;
 
+    // Dashboard statistics
+    private int totalApplications => jobs.Sum(j => j.Applicants.Count);
+    private int activeJobs => jobs.Count(j => j.Applicants.Any() || j.PostedAt > DateTime.Now.AddDays(-30));
+    private double averageMatchScore
+    {
+        get
+        {
+            var allScores = jobs
+                .SelectMany(j => j.Applicants)
+                .Where(a => a.MatchScore > 0)
+                .Select(a => a.MatchScore)
+                .ToList();
+            
+            return allScores.Any() ? allScores.Average() : 0;
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -150,6 +218,118 @@
         finally
         {
             isLoading = false;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !isLoading && errorMessage == null)
+        {
+            // Wait a bit for canvas elements to be rendered
+            await Task.Delay(100);
+            await RenderCharts();
+        }
+        else if (!firstRender && !isLoading && errorMessage == null)
+        {
+            // Update charts when data changes
+            await Task.Delay(100);
+            await RenderCharts();
+        }
+    }
+
+    private async Task RenderCharts()
+    {
+        try
+        {
+            // Get location distribution data
+            var locationData = GetLocationDistribution();
+            await JSRuntime.InvokeVoidAsync("renderChart", locationData);
+
+            // Get monthly applications data
+            var monthlyData = GetMonthlyApplications();
+            await JSRuntime.InvokeVoidAsync("renderChar", monthlyData);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error rendering charts: {ex.Message}");
+        }
+    }
+
+    private object GetLocationDistribution()
+    {
+        // Group applications by job location
+        var locationGroups = jobs
+            .SelectMany(job => job.Applicants.Select(app => new { Location = job.Location, Applicant = app }))
+            .GroupBy(x => x.Location)
+            .Select(g => new { Location = g.Key, Count = g.Count() })
+            .OrderByDescending(x => x.Count)
+            .ToList();
+
+        // If no applications, show job locations instead
+        if (!locationGroups.Any())
+        {
+            locationGroups = jobs
+                .GroupBy(j => j.Location)
+                .Select(g => new { Location = g.Key, Count = g.Count() })
+                .OrderByDescending(x => x.Count)
+                .ToList();
+        }
+
+        var labels = locationGroups.Select(x => x.Location).ToArray();
+        var data = locationGroups.Select(x => x.Count).ToArray();
+
+        return new { labels, data };
+    }
+
+    private object GetMonthlyApplications()
+    {
+        // Get all applications grouped by month
+        var allApplications = jobs
+            .SelectMany(job => job.Applicants)
+            .ToList();
+
+        // Group by month for the last 12 months
+        var months = new[] { "January", "February", "March", "April", "May", "June", 
+                            "July", "August", "September", "October", "November", "December" };
+        
+        var currentYear = DateTime.Now.Year;
+        var monthlyCounts = new List<int>();
+
+        for (int month = 1; month <= 12; month++)
+        {
+            var count = allApplications.Count(app => 
+                app.AppliedAt.Year == currentYear && 
+                app.AppliedAt.Month == month);
+            monthlyCounts.Add(count);
+        }
+
+        // If no applications this year, use job postings by month instead
+        if (monthlyCounts.All(c => c == 0))
+        {
+            monthlyCounts = new List<int>();
+            for (int month = 1; month <= 12; month++)
+            {
+                var count = jobs.Count(job => 
+                    job.PostedAt.Year == currentYear && 
+                    job.PostedAt.Month == month);
+                monthlyCounts.Add(count);
+            }
+        }
+
+        return new { labels = months, data = monthlyCounts.ToArray() };
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            // Cleanup charts when component is disposed
+            await JSRuntime.InvokeVoidAsync("destroyChart", "myChart");
+            await JSRuntime.InvokeVoidAsync("destroyChart", "earning");
+        }
+        catch
+        {
+            // Ignore errors during disposal
         }
     }
 

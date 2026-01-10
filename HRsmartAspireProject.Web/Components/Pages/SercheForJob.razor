@@ -1,5 +1,7 @@
-﻿@page "/job"
+@page "/job"
+@using Microsoft.AspNetCore.Authorization
 @rendermode InteractiveServer
+@attribute [Authorize(Roles = "User")]
 
 
 
@@ -9,7 +11,7 @@
             <h1 class="gradient-text">Find Your Dream Job</h1>
             <p class="gradient-text">Search through thousands of opportunities</p>
         </div>
-        <form class="job-search-form" id="jobSearchForm">
+        <form class="job-search-form" id="jobSearchForm" @onsubmit="HandleSearch" @onsubmit:preventDefault="true">
             <div class="search-input-group">
                 <div class="input-wrapper">
                     <svg class="input-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -19,6 +21,9 @@
                     <input type="text"
                            id="jobSearchInput"
                            name="jobSearch"
+                           @bind="searchTerm"
+                           @bind:event="oninput"
+                           @bind:after="ApplyFilters"
                            placeholder="Search job titles or company names..."
                            autocomplete="off">
                 </div>
@@ -35,18 +40,12 @@
                         </svg>
                         Job Category
                     </label>
-                    <select id="jobCategory" name="category" class="custom-select">
+                    <select id="jobCategory" name="category" class="custom-select" value="@selectedCategory" @onchange="@((ChangeEventArgs e) => { selectedCategory = e.Value?.ToString() ?? ""; ApplyFilters(); })">
                         <option value="">All Categories</option>
-                        <option value="it">IT & Software</option>
-                        <option value="marketing">Marketing</option>
-                        <option value="finance">Finance</option>
-                        <option value="hr">Human Resources</option>
-                        <option value="sales">Sales</option>
-                        <option value="design">Design</option>
-                        <option value="engineering">Engineering</option>
-                        <option value="healthcare">Healthcare</option>
-                        <option value="education">Education</option>
-                        <option value="legal">Legal</option>
+                        @foreach (var category in availableCategories)
+                        {
+                            <option value="@category">@category</option>
+                        }
                     </select>
                 </div>
 
@@ -58,14 +57,12 @@
                         </svg>
                         Work Flexibility
                     </label>
-                    <select id="workFlexibility" name="flexibility" class="custom-select">
+                    <select id="workFlexibility" name="flexibility" class="custom-select" value="@selectedType" @onchange="@((ChangeEventArgs e) => { selectedType = e.Value?.ToString() ?? ""; ApplyFilters(); })">
                         <option value="">All Types</option>
-                        <option value="full-time">Full-time</option>
-                        <option value="part-time">Part-time</option>
-                        <option value="remote">Remote</option>
-                        <option value="hybrid">Hybrid</option>
-                        <option value="contract">Contract</option>
-                        <option value="freelance">Freelance</option>
+                        @foreach (var type in availableTypes)
+                        {
+                            <option value="@type">@type</option>
+                        }
                     </select>
                 </div>
 
@@ -77,17 +74,12 @@
                         </svg>
                         Location
                     </label>
-                    <select id="location" name="location" class="custom-select">
+                    <select id="location" name="location" class="custom-select" value="@selectedLocation" @onchange="@((ChangeEventArgs e) => { selectedLocation = e.Value?.ToString() ?? ""; ApplyFilters(); })">
                         <option value="">All Locations</option>
-                        <option value="tirana">Tirana</option>
-                        <option value="durres">Durrës</option>
-                        <option value="vlore">Vlorë</option>
-                        <option value="shkoder">Shkodër</option>
-                        <option value="fier">Fier</option>
-                        <option value="korce">Korçë</option>
-                        <option value="elbasan">Elbasan</option>
-                        <option value="berat">Berat</option>
-                        <option value="remote">Remote</option>
+                        @foreach (var location in availableLocations)
+                        {
+                            <option value="@location">@location</option>
+                        }
                     </select>
                 </div>
             </div>
@@ -113,9 +105,13 @@
         {
             <p>Loading jobs...</p>
         }
+        else if (!filteredJobs.Any())
+        {
+            <p>No jobs found matching your criteria.</p>
+        }
         else
         {
-            @foreach(var job in GetJobListDTOs)
+            @foreach(var job in filteredJobs)
             {
                  <!-- Job Card 1 -->
             <div class="job-card">

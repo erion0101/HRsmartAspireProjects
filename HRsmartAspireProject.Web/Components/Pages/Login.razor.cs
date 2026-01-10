@@ -1,4 +1,4 @@
-﻿using HRsmartAspireProject.Web.DATAdto;
+using HRsmartAspireProject.Web.DATAdto;
 using HRsmartAspireProject.Web.Services.IService;
 using Microsoft.AspNetCore.Components;
 using System.ComponentModel.DataAnnotations;
@@ -105,46 +105,88 @@ namespace HRsmartAspireProject.Web.Components.Pages
                 if (loginType == "company")
                 {
                     result = await AuthService.LoginCompanyAsync(loginModel.Email, loginModel.Password);
+                    if (result.Success)
+                    {
+                        // DEBUG: Verify token in result
+                        #if DEBUG
+                        System.Diagnostics.Debug.WriteLine($"[Login] HandleLogin - Result Success: {result.Success}, HasToken: {!string.IsNullOrEmpty(result.AccessToken)}, TokenLength: {result.AccessToken?.Length ?? 0}");
+                        #endif
+                        
+                        // CRITICAL: Ensure token is stored before notifying
+                        // The token should already be stored in AuthService.LoginCompanyAsync
+                        // But we verify and notify here as well
+                        
+                        // Small delay to ensure token storage is complete
+                        await Task.Delay(50);
+                        
+                        // Notify authentication state change
+                        AuthProvider.NotifyUserAuthentication();
+                        
+                        // Wait for state propagation in Blazor Server
+                        await Task.Delay(300);
+                        
+                        // Force UI update before navigation
+                        await InvokeAsync(StateHasChanged);
+                        
+                        // Navigate WITHOUT forceLoad to maintain SignalR connection and service scope
+                        Navigation.NavigateTo("/hr-dashboard", forceLoad: false); 
+                    }
+                    else
+                    {
+                        #if DEBUG
+                        System.Diagnostics.Debug.WriteLine($"[Login] HandleLogin - Login FAILED - Success: {result?.Success}, Message: {result?.Message}");
+                        #endif
+                        
+                        loginMessage = result?.Message ?? "Email or password is incorrect";
+                    }
                 }
-                else
+                else // candidate login
                 {
                     result = await AuthService.LoginAsync(loginModel.Email, loginModel.Password);
+                    if (result.Success)
+                    {
+                        // DEBUG: Verify token in result
+                        #if DEBUG
+                        System.Diagnostics.Debug.WriteLine($"[Login] HandleLogin (Candidate) - Result Success: {result.Success}, HasToken: {!string.IsNullOrEmpty(result.AccessToken)}, TokenLength: {result.AccessToken?.Length ?? 0}");
+                        #endif
+                        
+                        // CRITICAL: Ensure token is stored before notifying
+                        // The token should already be stored in AuthService.LoginAsync
+                        // But we verify and notify here as well
+                        
+                        // Small delay to ensure token storage is complete
+                        await Task.Delay(50);
+                        
+                        // Notify authentication state change
+                        AuthProvider.NotifyUserAuthentication();
+                        
+                        // Wait for state propagation in Blazor Server
+                        await Task.Delay(300);
+                        
+                        // Force UI update before navigation
+                        await InvokeAsync(StateHasChanged);
+                        
+                        // Navigate to candidate dashboard or home page
+                        if (!string.IsNullOrEmpty(ReturnUrl))
+                        {
+                            Navigation.NavigateTo(ReturnUrl, forceLoad: false);
+                        }
+                        else
+                        {
+                            Navigation.NavigateTo("/", forceLoad: false);
+                        }
+                    }
+                    else
+                    {
+                        #if DEBUG
+                        System.Diagnostics.Debug.WriteLine($"[Login] HandleLogin (Candidate) - Login FAILED - Success: {result?.Success}, Message: {result?.Message}");
+                        #endif
+                        
+                        loginMessage = result?.Message ?? "Email or password is incorrect";
+                    }
                 }
 
-                if (result.Success)
-                {
-                    // DEBUG: Verify token in result
-                    #if DEBUG
-                    System.Diagnostics.Debug.WriteLine($"[Login] HandleLogin - Result Success: {result.Success}, HasToken: {!string.IsNullOrEmpty(result.AccessToken)}, TokenLength: {result.AccessToken?.Length ?? 0}");
-                    #endif
-                    
-                    // CRITICAL: Ensure token is stored before notifying
-                    // The token should already be stored in AuthService.LoginAsync
-                    // But we verify and notify here as well
-                    
-                    // Small delay to ensure token storage is complete
-                    await Task.Delay(50);
-                    
-                    // Notify authentication state change
-                    AuthProvider.NotifyUserAuthentication();
-                    
-                    // Wait for state propagation in Blazor Server
-                    await Task.Delay(300);
-                    
-                    // Force UI update before navigation
-                    await InvokeAsync(StateHasChanged);
-                    
-                    // Navigate WITHOUT forceLoad to maintain SignalR connection and service scope
-                    Navigation.NavigateTo("/job", forceLoad: false); 
-                }
-                else
-                {
-                    #if DEBUG
-                    System.Diagnostics.Debug.WriteLine($"[Login] HandleLogin - Login FAILED - Success: {result?.Success}, Message: {result?.Message}");
-                    #endif
-                    
-                    loginMessage = "Email or password is requaird";
-                }
+               
             }
             catch (Exception ex)
             {

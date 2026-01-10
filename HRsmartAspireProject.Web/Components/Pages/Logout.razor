@@ -1,0 +1,54 @@
+@page "/logout"
+@using HRsmartAspireProject.Web.Services.IService
+@rendermode InteractiveServer
+
+<div class="auth-container">
+    <div class="auth-card-wrapper">
+        <div class="auth-card">
+            <div class="auth-form logout-form">
+                <div class="form-header">
+                    <h2>Logging Out</h2>
+                    <p>@logoutMessage</p>
+                </div>
+                
+                @if (isLoggingOut)
+                {
+                    <div class="logout-spinner">
+                        <div class="spinner"></div>
+                        <p>Please wait...</p>
+                    </div>
+                }
+                else if (logoutSuccess)
+                {
+                    <div class="logout-success">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                        <h3>Logged Out Successfully</h3>
+                        <p>You have been successfully logged out of your account.</p>
+                        <button type="button" class="btn-primary" @onclick="NavigateToLogin">Return to Login</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="logout-confirmation">
+                        <p>Are you sure you want to log out?</p>
+                        <div class="logout-buttons">
+                            <button type="button" class="btn-primary" @onclick="HandleLogout">Yes, Log Out</button>
+                            <button type="button" class="btn-secondary" @onclick="CancelLogout">Cancel</button>
+                        </div>
+                    </div>
+                }
+                
+                @if (!string.IsNullOrEmpty(errorMessage))
+                {
+                    <div class="error-message">
+                        <p class="text-danger">@errorMessage</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+

@@ -1,4 +1,4 @@
-﻿using HRsmartAspireProject.Domain.Entities;
+using HRsmartAspireProject.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using System;
 using System.Collections.Generic;
@@ -15,6 +15,7 @@ namespace Domain.Entities
         public string LastName { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public string AccountType { get; set; }
+        public string? LinkedIn { get; set; }
 
         public string? RefreshTokenUserAgent { get; set; }
 

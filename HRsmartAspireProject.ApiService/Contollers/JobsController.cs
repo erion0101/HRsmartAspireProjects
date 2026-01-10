@@ -1,4 +1,4 @@
-﻿using Application.DTOs;
+using Application.DTOs;
 using Application.Features.Commands.Command;
 using Application.Features.Querys.Query;
 using MediatR;
@@ -32,6 +32,16 @@ namespace HRsmartAspireProject.ApiService.Contollers
         public async Task<IActionResult> GetAllJobs(CancellationToken token)
         {
             var query = new GetAllJobsQuery();
+            var result = await _mediator.Send(query, token);
+            return result is not null ? Ok(result) : NotFound();
+        }
+
+        [HttpGet]
+        [Route("[action]")]
+        [Authorize(Roles = "Company")]
+        public async Task<IActionResult> GetJobsWithApplicants(CancellationToken token)
+        {
+            var query = new Application.Features.Querys.Query.GetJobsWithApplicantsQuery();
             var result = await _mediator.Send(query, token);
             return result is not null ? Ok(result) : NotFound();
         }

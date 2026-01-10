@@ -1,4 +1,4 @@
-﻿:root {
+:root {
     --primary: #667eea;
     --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     --secondary: #ffffff;
@@ -408,3 +408,88 @@ body {
     .left-section::-webkit-scrollbar-track {
         background: #e2eefe;
     }
+
+/* Error Toasts Container - Top Right */
+.error-toasts-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 450px;
+    min-width: 300px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+}
+
+/* Error Toast Notification - Top Right */
+.error-toast {
+    animation: slideInRight 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    width: 100%;
+}
+
+.error-toast-content {
+    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+    border: 2px solid #ef4444;
+    border-radius: 12px;
+    padding: 16px 20px;
+    box-shadow: 0 8px 24px rgba(239, 68, 68, 0.25);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+}
+
+.error-icon {
+    flex-shrink: 0;
+    color: #dc2626;
+    width: 24px;
+    height: 24px;
+}
+
+.error-text {
+    flex: 1;
+    color: #991b1b;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.error-close {
+    flex-shrink: 0;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #991b1b;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    width: 24px;
+    height: 24px;
+}
+
+.error-close:hover {
+    background: rgba(220, 38, 38, 0.1);
+    color: #dc2626;
+    transform: rotate(90deg);
+}
+
+.error-close:active {
+    transform: rotate(90deg) scale(0.95);
+}
+
+@keyframes slideInRight {
+    from {
+        opacity: 0;
+        transform: translateX(100%);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}

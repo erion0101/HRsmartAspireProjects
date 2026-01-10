@@ -1,4 +1,4 @@
-﻿using Domain.Entities;
+using Domain.Entities;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -9,8 +9,6 @@ namespace HRsmartAspireProject.Domain.Entities
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public Guid Id { get; set; }
-
-        public string Location { get; set; }
 
         public byte[] CvFile { get; set; } = Array.Empty<byte>();
         public string FileName { get; set; }

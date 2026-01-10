@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Application.PipelineBehaviors;
 using Microsoft.AspNetCore.Http;
 using System;
@@ -8,7 +8,6 @@ using Domain.Entities;
 namespace Application.Features.Commands.Command
 {
     public record UploadCVCommand(
-      string Location,
       string FileName,
       string FileType,
       Guid UserID,

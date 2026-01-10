@@ -1,4 +1,4 @@
-﻿using HRsmartAspireProject.Domain.Entities;
+using HRsmartAspireProject.Domain.Entities;
 using HRsmartAspireProject.Domain.Interfaces;
 using Infrastruction.dbContext;
 using Microsoft.EntityFrameworkCore;
@@ -27,7 +27,6 @@ namespace Infrastruction.Repositories
             }
             else
             {
-                existing.Location = file.Location;
                 existing.FileName = file.FileName;
                 existing.CvFile = file.CvFile;
                 existing.FileType = file.FileType;

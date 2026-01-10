@@ -1,6 +1,7 @@
-﻿using Domain.Entities;
+using Domain.Entities;
 using Domain.Interfaces;
 using Infrastruction.dbContext;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,6 +19,10 @@ namespace Infrastruction.Repositories
                 {
                     DepartamentName = departamentName
                 }, token);
-        
+
+        public async Task<List<Departament>> GetAllAsync(CancellationToken cancellationToken = default)
+        {
+            return await _dbcontex.Departament.ToListAsync(cancellationToken);
+        }
     }
 }

@@ -20,6 +20,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.IdentityModel.Tokens;
+using Polly;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -116,20 +117,28 @@ builder.Services.AddHttpClient<IAIService, OpenAIAIService>();
 // Note: Service discovery is enabled globally via AddServiceDefaults(), and we use https+http:// format
 // in the URIs to enable service discovery resolution. Since only HTTPS endpoint exists, it will use HTTPS.
 // Fallback: If CV_PYTHON_SERVICE_URL environment variable is set, use it directly (from AppHost endpoint reference)
-// IMPORTANT: Extended timeout (5 minutes) for first request when models are downloading
-builder.Services.AddHttpClient("cv-python-service", (serviceProvider, client) =>
+// IMPORTANT: Extended timeout (20 minutes) for first request when models are downloading
+// CRITICAL: We need to override the default resilience handler from AddServiceDefaults() which has 30s timeout
+// The default handler applies via ConfigureHttpClientDefaults, so we configure named options to override it
+// CRITICAL: Configure Python CV service HttpClient
+// IMPORTANT: We MUST set BaseAddress explicitly to avoid service discovery issues during retry
+// Service discovery during retry can resolve to wrong URL (localhost:7443 instead of Python service)
+var pythonHttpClientBuilder = builder.Services.AddHttpClient("cv-python-service", (serviceProvider, client) =>
 {
-    // Try to get the endpoint URL from environment variable (set by AppHost)
     var endpointUrl = builder.Configuration["CV_PYTHON_SERVICE_URL"];
     if (!string.IsNullOrEmpty(endpointUrl))
     {
-        // Use the endpoint URL directly from AppHost configuration
         client.BaseAddress = new Uri(endpointUrl);
+        Console.WriteLine($"[PythonCvService] Using BaseAddress from CV_PYTHON_SERVICE_URL: {endpointUrl}");
     }
-    // Otherwise, let service discovery handle it via https+http://cv-python-service format
+    else
+    {
+        throw new InvalidOperationException(
+            "CV_PYTHON_SERVICE_URL environment variable is not set. " +
+            "This is required for Python CV service. Please set it in AppHost.cs or launchSettings.json");
+    }
     
-    // Set extended timeout for Python service (first request may download models ~30-60s)
-    client.Timeout = TimeSpan.FromMinutes(5);
+    client.Timeout = TimeSpan.FromMinutes(20);
 })
 .ConfigurePrimaryHttpMessageHandler(() =>
 {
@@ -148,15 +157,35 @@ builder.Services.AddHttpClient("cv-python-service", (serviceProvider, client) =>
     
     return handler;
 });
-// Configure resilience handler with extended timeout using named options
-// The default handler from AddServiceDefaults() has a 30s timeout which is too short
-// Using named options pattern to configure this specific client
+
+
+pythonHttpClientBuilder.AddStandardResilienceHandler(options =>
+{
+    
+    options.AttemptTimeout.Timeout = TimeSpan.FromMinutes(20); // Single attempt timeout
+    options.TotalRequestTimeout.Timeout = TimeSpan.FromMinutes(20); // Total request timeout
+   
+    options.Retry.MaxRetryAttempts = 1; // Minimum 1 retry (required by validation)
+    options.Retry.Delay = TimeSpan.FromSeconds(2); // Small delay between retry attempts
+    
+  
+    options.CircuitBreaker.SamplingDuration = TimeSpan.FromMinutes(50); // Must be >= 2 * AttemptTimeout (40 min minimum)
+    options.CircuitBreaker.FailureRatio = 1.0; // 100% failure ratio means circuit breaker never opens (effectively disabled)
+    options.CircuitBreaker.MinimumThroughput = int.MaxValue; // Effectively disables circuit breaker (never triggers)
+    options.CircuitBreaker.BreakDuration = TimeSpan.FromMinutes(1); // Doesn't matter since it won't open
+});
+
+
 builder.Services.Configure<HttpStandardResilienceOptions>("cv-python-service", options =>
 {
-    // Override the default 30s timeout with 5 minutes for Python service
-    // This allows time for models to download on first request (30-60s)
-    options.TotalRequestTimeout.Timeout = TimeSpan.FromMinutes(5);
-    options.Retry.MaxRetryAttempts = 2; // Reduce retries since timeout is longer
+    options.AttemptTimeout.Timeout = TimeSpan.FromMinutes(20);
+    options.TotalRequestTimeout.Timeout = TimeSpan.FromMinutes(20);
+    options.Retry.MaxRetryAttempts = 1; // Minimum required: 1
+    options.Retry.Delay = TimeSpan.FromSeconds(2);
+    options.Retry.BackoffType = DelayBackoffType.Constant;
+    options.CircuitBreaker.SamplingDuration = TimeSpan.FromMinutes(50); // Must be >= 2 * AttemptTimeout
+    options.CircuitBreaker.FailureRatio = 1.0;
+    options.CircuitBreaker.MinimumThroughput = int.MaxValue;
 });
 
 // Register Python CV service for communicating with the Python microservice

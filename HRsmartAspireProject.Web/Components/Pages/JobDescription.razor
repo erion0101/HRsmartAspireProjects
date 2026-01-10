@@ -1,5 +1,26 @@
-﻿@page "/job-description/{Id:guid}"
+@page "/job-description/{Id:guid}"
 @rendermode InteractiveServer
+@if (!string.IsNullOrEmpty(_errorMessage))
+{
+    <div class="error-toasts-container">
+        <div class="error-toast">
+            <div class="error-toast-content">
+                <svg class="error-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span class="error-text">@_errorMessage</span>
+                <button class="error-close" @onclick='() => { _errorMessage = null; StateHasChanged(); }'>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+}
 @if (GetJobbyId == null)
 {
     <div class="loding">Loding</div>
@@ -117,20 +138,5 @@ else
             document.querySelectorAll('.section-block').forEach(section => {
               observer.observe(section);
             });
-                 document.querySelector('.apply-btn')?.addEventListener('click', function() {
-          // For now: friendly alert. Replace with a modal, form, or redirect as needed.
-          alert('Application started! Thank you for your interest.');
-        });
-         const applyBtn = document.querySelector('.apply-btn');
-            if (applyBtn) {
-              applyBtn.addEventListener('click', function() {
-                applyBtn.classList.add('applying');
-                setTimeout(() => {
-                  applyBtn.classList.add('applied');
-                  // Replace button content with success message and icon
-                  applyBtn.innerHTML = '<span style="display: flex; align-items: center; justify-content: center;"><i class="fa fa-check-circle" style="color: #32e6b2; font-size: 1.4em; margin-right: 0.6em;"></i>Application Completed Successfully</span>';
-                }, 370); // Match CSS animation
-              });
-            }
         </script>
 }

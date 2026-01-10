@@ -1,4 +1,4 @@
-﻿using Application.DTOs;
+using Application.DTOs;
 using Application.Extension;
 using Application.Features.Commands.Command;
 using Domain.Entities;
@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -33,39 +34,32 @@ namespace Application.Features.Commands.Handler
             if (httpContext == null)
                 return new AuthResult(false, "Logout failed", null, null);
 
-            // Merr refresh token nga cookie
-            httpContext.Request.Cookies.TryGetValue("refresh_token", out var refreshToken);
-
-            if (!string.IsNullOrEmpty(refreshToken))
+            // Get user from JWT claims (user is authenticated via access token)
+            ApplicationUser? user = null;
+            
+            if (httpContext.User?.Identity?.IsAuthenticated == true)
             {
-                var hashedToken = TokenHasher.HashToken(refreshToken);
-
-                // Gjej user sipas hashed token
-                var user = await _userManager.Users
-                    .SingleOrDefaultAsync(u => u.RefreshToken == hashedToken, cancellationToken);
-
-                if (user != null)
+                var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!string.IsNullOrEmpty(userId))
                 {
-                    // Revoke token dhe reset fushat e lidhura
-                    user.RefreshToken = null;
-                    user.RefreshTokenExpiry = null;
-                    user.RefreshTokenIp = null;
-                    user.RefreshTokenUserAgent = null;
-
-                    await _userManager.UpdateAsync(user);
+                    user = await _userManager.FindByIdAsync(userId);
                 }
             }
 
-            // Fshi vetem refresh token cookie
-            var cookieOptions = new CookieOptions
+            // Clear refresh token from database if user found
+            if (user != null)
             {
-                HttpOnly = true,
-                Secure = true,
-                SameSite = SameSiteMode.Strict,
-                Expires = DateTimeOffset.UtcNow.AddDays(-1)
-            };
+                // Revoke refresh token and reset related fields
+                user.RefreshToken = null;
+                user.RefreshTokenExpiry = null;
+                user.RefreshTokenIp = null;
+                user.RefreshTokenUserAgent = null;
 
-            httpContext.Response.Cookies.Append("refresh_token", "", cookieOptions);
+                await _userManager.UpdateAsync(user);
+            }
+
+            // Note: Access token is stored in memory on the client side and will be cleared there
+            // Refresh token is stored in database and has been cleared above
 
             return new AuthResult(true, "Logged out successfully", null, null);
         }

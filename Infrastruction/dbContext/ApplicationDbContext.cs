@@ -1,4 +1,4 @@
-﻿using Domain.Entities;
+using Domain.Entities;
 using HRsmartAspireProject.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -23,7 +23,6 @@ namespace Infrastruction.dbContext
         public DbSet<JobMatchResult> AIScores => Set<JobMatchResult>();
         public DbSet<RecommendedJob> RecommendedJobs => Set<RecommendedJob>();
         public DbSet<Company> Company => Set<Company>();
-        public DbSet<CandidateCV> CandidateCV => Set<CandidateCV>();
         public DbSet<Departament> Departament => Set<Departament>();
         public DbSet<Description> Description => Set<Description>();
         public DbSet<JobType> JobType => Set<JobType>();

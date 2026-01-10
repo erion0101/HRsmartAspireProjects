@@ -6,6 +6,7 @@
 @inject IDashboardService DashboardService
 @inject NavigationManager NavigationManager
 @inject IJSRuntime JSRuntime
+@inject HRsmartAspireProject.Web.ConnetionsWithAPI.IApiService ApiService
 @rendermode InteractiveServer
 
 <PageTitle>Job Details - @(job?.Title ?? "Loading...")</PageTitle>
@@ -57,46 +58,44 @@
                     </div>
                 </div>
             </div>
+        </div>
 
-            <!-- Summary Statistics Cards -->
-            <div class="stats-section">
-                <div class="stats-row">
-                    <div class="stat-card stat-card-primary">
-                        <div class="stat-icon">
-                            <i class="bi bi-people-fill"></i>
-                        </div>
-                        <div class="stat-content">
-                            <div class="stat-value">@job.Applicants.Count</div>
-                            <div class="stat-label">Total Applications</div>
-                        </div>
-                    </div>
-                    <div class="stat-card stat-card-success">
-                        <div class="stat-icon">
-                            <i class="bi bi-star-fill"></i>
-                        </div>
-                        <div class="stat-content">
-                            <div class="stat-value">@GetHighMatchCount()</div>
-                            <div class="stat-label">High Match (≥80%)</div>
-                        </div>
-                    </div>
-                    <div class="stat-card stat-card-warning">
-                        <div class="stat-icon">
-                            <i class="bi bi-graph-up"></i>
-                        </div>
-                        <div class="stat-content">
-                            <div class="stat-value">@GetAverageScore().ToString("F1")%</div>
-                            <div class="stat-label">Average Score</div>
-                        </div>
-                    </div>
-                    <div class="stat-card stat-card-info">
-                        <div class="stat-icon">
-                            <i class="bi bi-trophy-fill"></i>
-                        </div>
-                        <div class="stat-content">
-                            <div class="stat-value">@GetTopScore().ToString("F1")%</div>
-                            <div class="stat-label">Top Match Score</div>
-                        </div>
-                    </div>
+        <!-- Summary Statistics Cards -->
+        <div class="cardBox">
+            <div class="card">
+                <div>
+                    <div class="numbers">@job.Applicants.Count</div>
+                    <div class="cardName">Total Applications</div>
+                </div>
+                <div class="iconBx">
+                    <ion-icon name="people-outline"></ion-icon>
+                </div>
+            </div>
+            <div class="card">
+                <div>
+                    <div class="numbers">@GetHighMatchCount()</div>
+                    <div class="cardName">High Match (≥80%)</div>
+                </div>
+                <div class="iconBx">
+                    <ion-icon name="star-outline"></ion-icon>
+                </div>
+            </div>
+            <div class="card">
+                <div>
+                    <div class="numbers">@GetAverageScore().ToString("F1")%</div>
+                    <div class="cardName">Average Score</div>
+                </div>
+                <div class="iconBx">
+                    <ion-icon name="stats-chart-outline"></ion-icon>
+                </div>
+            </div>
+            <div class="card">
+                <div>
+                    <div class="numbers">@GetTopScore().ToString("F1")%</div>
+                    <div class="cardName">Top Match Score</div>
+                </div>
+                <div class="iconBx">
+                    <ion-icon name="trophy-outline"></ion-icon>
                 </div>
             </div>
         </div>
@@ -195,10 +194,39 @@
             : 0;
     }
 
-    private void HandleViewCv(Guid applicantId)
+    private async Task HandleViewCv(Guid applicantId)
     {
-        // TODO: Implement CV viewing functionality
-        Console.WriteLine($"View CV for applicant: {applicantId}");
+        try
+        {
+            // applicantId është UserId sipas GetJobsWithApplicantsQueryHandler
+            var cvUrl = $"Cv/{applicantId}";
+            var (cvBytes, fileName, contentType) = await ApiService.DownloadFileAsync(cvUrl);
+            
+            // Përdor filename nga response, ose krijo një default
+            var finalFileName = fileName;
+            if (string.IsNullOrWhiteSpace(finalFileName))
+            {
+                var applicant = job?.Applicants.FirstOrDefault(a => a.Id == applicantId);
+                finalFileName = applicant != null 
+                    ? $"{applicant.Name.Replace(" ", "_")}_CV.pdf" 
+                    : $"CV_{applicantId}.pdf";
+            }
+            
+            // Përdor content type nga response, ose default PDF
+            var finalContentType = contentType ?? "application/pdf";
+            
+            // Shkarko file-in duke përdorur JavaScript
+            await JSRuntime.InvokeVoidAsync("downloadFile", 
+                Convert.ToBase64String(cvBytes), 
+                finalFileName, 
+                finalContentType);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Gabim gjatë shkarkimit të CV-së: {ex.Message}";
+            StateHasChanged();
+            Console.WriteLine($"Error downloading CV: {ex.Message}");
+        }
     }
 
     private void HandleViewDetails(ApplicantDTO applicant)

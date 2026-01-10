@@ -1,4 +1,4 @@
-﻿using Application.DTOs;
+using Application.DTOs;
 using Application.Features.Commands;
 using Application.Features.Commands.Command;
 using Application.Features.Querys.Query;
@@ -92,5 +92,56 @@ namespace HRsmartAspireProject.ApiService.Contollers
             if (!result.Success) return Unauthorized(result);  return Ok(result);
         }
 
+        [HttpGet]
+        [Route("[action]")]
+        [Authorize]
+        public async Task<IActionResult> GetMyCompany()
+        {
+            var query = new GetCompanyByUserIdQuery();
+            var companyInfo = await _mediator.Send(query);
+            if (companyInfo == null) return NotFound("Company not found for this user");
+            return Ok(companyInfo);
+        }
+
+        [HttpGet]
+        [Route("[action]")]
+        [Authorize(Roles = "User")]
+        public async Task<IActionResult> GetProfile()
+        {
+            var query = new GetUserProfileQuery();
+            var profile = await _mediator.Send(query);
+            if (profile == null) return NotFound("Profile not found");
+            return Ok(profile);
+        }
+
+        [HttpGet]
+        [Route("[action]")]
+        [Authorize(Roles = "User")]
+        public async Task<IActionResult> GetMyApplications()
+        {
+            var query = new GetUserApplicationsQuery();
+            var applications = await _mediator.Send(query);
+            return Ok(applications);
+        }
+
+        [HttpPut]
+        [Route("[action]")]
+        [Authorize(Roles = "User")]
+        public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequest request)
+        {
+            var command = new Application.Features.Commands.Command.UpdateUserProfileCommand(
+                request.PhoneNumber, 
+                request.LinkedIn);
+            var result = await _mediator.Send(command);
+            if (result)
+                return Ok(new { Success = true, Message = "Profile updated successfully" });
+            return BadRequest(new { Success = false, Message = "Failed to update profile" });
+        }
+    }
+
+    public class UpdateProfileRequest
+    {
+        public string? PhoneNumber { get; set; }
+        public string? LinkedIn { get; set; }
     }
 }

@@ -1,4 +1,4 @@
-﻿using Application.Features.Commands.Command;
+using Application.Features.Commands.Command;
 using Application.PipelineBehaviors;
 using HRsmartAspireProject.Domain.Entities;
 using HRsmartAspireProject.Domain.Interfaces;
@@ -29,14 +29,9 @@ namespace Application.Features.Commands.Handler
             if (request.CvFile is null || request.CvFile.Length == 0)
                 return Result<Guid>.Failure("File not found.");
 
-            var uploadsRoot = Path.Combine("storage", "cv");
-            Directory.CreateDirectory(uploadsRoot);
-
             var fileId = Guid.NewGuid();
-            var extension = Path.GetExtension(request.FileName);
-            var storedFileName = $"{fileId}{extension}";
-            var path = Path.Combine(uploadsRoot, storedFileName);
 
+            // Read file into byte array (store as bit in database)
             byte[] fileBytes;
             using (var memoryStream = new MemoryStream())
             {
@@ -44,15 +39,15 @@ namespace Application.Features.Commands.Handler
                 fileBytes = memoryStream.ToArray();
             }
 
+            // Create CVFile entity with all required fields
             var entity = new CVFile
             {
                 Id = fileId,
-                Location = request.Location,
-                CvFile = fileBytes,
-                FileName = request.FileName,
-                FileType = request.FileType,
-                UserId = request.UserID,
-                UploadedAt = DateTime.UtcNow
+                CvFile = fileBytes, // Store file as byte array (bit) in database
+                FileName = request.FileName, // Store file name
+                FileType = request.FileType, // Store file type (e.g., ".pdf", ".docx")
+                UserId = request.UserID, // Store logged in user's ID
+                UploadedAt = DateTime.UtcNow // Store upload timestamp
             };
 
             await _cvFiles.AddOrUpdateAsync(entity, cancellationToken);

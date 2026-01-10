@@ -14,6 +14,8 @@ var cache = builder.AddRedis("cache");
 // - Uses self-signed certificates for local development
 // IMPORTANT: The service name "cv-python-service" must match exactly for service discovery
 // Note: Path is relative to AppHost project directory
+// NOTE: If Docker is not available or the service fails to start, the app will still run
+// but CV matching features will not work until the Python service is available
 var cvPythonService = builder.AddDockerfile("cv-python-service", Path.GetFullPath(Path.Combine("..", "python-cv-service")))
     .WithHttpsEndpoint(targetPort: 8443, name: "https") // Explicitly name the endpoint for service discovery
     .WithHttpHealthCheck("/health"); // Aspire will use HTTPS automatically since only HTTPS endpoint is configured
@@ -21,8 +23,8 @@ var cvPythonService = builder.AddDockerfile("cv-python-service", Path.GetFullPat
 var apiService = builder.AddProject<Projects.HRsmartAspireProject_ApiService>("apiservice")
     .WithHttpsEndpoint(7443, isProxied: false) 
     .WithHttpHealthCheck("/health")
-    .WithEnvironment("CV_PYTHON_SERVICE_URL", cvPythonService.GetEndpoint("https")) // Pass endpoint URL via environment variable
-    .WaitFor(cvPythonService); // Wait for Python service to start - service discovery works automatically via service name
+    .WithEnvironment("CV_PYTHON_SERVICE_URL", cvPythonService.GetEndpoint("https")); // Pass endpoint URL via environment variable
+    // Removed .WaitFor() - don't block startup if Python service fails to start
 
 builder.AddProject<Projects.HRsmartAspireProject_Web>("webfrontend")
     .WithHttpsEndpoint(7444, isProxied: false)   

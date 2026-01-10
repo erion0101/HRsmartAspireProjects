@@ -1,12 +1,7 @@
-﻿@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
-@using HRsmartAspireProject.Web.Services.IService
-@using HRsmartAspireProject.Web.DATAdto
 
 @inject IJSRuntime JSRuntime
-@inject IAuthService AuthService
-@inject NavigationManager Navigation
-@inject JwtAuthenticationStateProvider AuthProvider
 @implements IAsyncDisposable
 
 <header class="header">
@@ -24,7 +19,7 @@
                     <a href="/profile" class="nav-link" @onclick="CloseMenuOnLinkClick">My Profile</a>
                 </li>
                 <li class="nav-item">
-                    <button type="button" class="nav-link logout-button" @onclick="HandleLogout">Logout</button>
+                    <a href="/logout" class="nav-link logout-button" @onclick="CloseMenuOnLinkClick">Logout</a>
                 </li>
             </ul>
         </nav>
@@ -73,19 +68,6 @@
         }
     }
 
-    private async Task HandleLogout()
-    {
-        CloseMenuOnLinkClick();
-        var result = await AuthService.LogoutAsync();
-        
-        // Notify AuthenticationStateProvider to update authentication state
-        AuthProvider.NotifyUserLogout();
-        
-        if (result.Success)
-        {
-            Navigation.NavigateTo("/login", forceLoad: true);
-        }
-    }
 
     [JSInvokable]
     public void CloseMenuOnResize()
